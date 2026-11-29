@@ -1764,7 +1764,10 @@ logging is unchanged.
 Soniox streams final token deltas whose network-frame boundaries can split a
 word. Its adapter retains the pending word across frames, preserving subword
 text until whitespace, a speaker change, a gap of at least three seconds, or
-the provider's `<end>`/`<fin>` marker establishes a boundary. A 4,096-character
+the provider's `<end>`/`<fin>` marker establishes a boundary. The same response
+can also establish it: a non-final spoken token that starts with whitespace
+right after the finals, or, with no spoken text left non-final,
+`total_audio_proc_ms` at least one second past the retained word. A 4,096-character
 limit bounds accumulation; non-final and translated tokens do not enter the
 spoken transcript. Segment times use the provider's `start_ms` and `end_ms`,
 minus speech-profile preroll, rather than extending to the next token's start.
@@ -6671,22 +6674,23 @@ mobile therefore hides the cloud re-transcription action for these recordings.
 
 ### Continued iOS from-segments processing
 
-`FROM_SEGMENTS_CONTINUED_PROCESSING_MODE` defaults to `off`. Release can use
-`shadow` with `FROM_SEGMENTS_CONTINUED_PROCESSING_MODE_SERVE_PERCENT` (default 0)
+`FROM_SEGMENTS_CONTINUED_PROCESSING_MODE` defaults to `off` and controls the
+async notes path. Release can use `shadow` with
+`FROM_SEGMENTS_CONTINUED_PROCESSING_MODE_SERVE_PERCENT` (default 0)
 or `FROM_SEGMENTS_CONTINUED_PROCESSING_MODE_SERVE_UID_SHA256S` (default empty)
 to enable the behavior for a cohort. `serve` enables it for keyed iOS uploads.
 The Backend revision needs CPU available between HTTP requests for the worker
 to continue after a response.
 
 The 25-second HTTP deadline bounds intake and the enrichment wait for keyed uploads.
-During continued processing, an admitted worker keeps its existing processing
-claim while enrichment runs under a separate budget. An HTTP budget cut uses
+An admitted keyed iOS worker keeps its existing processing claim while enrichment
+runs under a separate budget, including with the continuation rollout off. An HTTP budget cut uses
 `request_budget_exhausted`. A keyed replay that finds a live claim uses
 `from_segments_processing_in_flight` with the same retryable 503 body and
 headers in every rollout mode. A replay of a completed row returns the existing
 conversation response, independent of enrichment capacity. An aged claim can be retaken
 only if the lease observed at intake still matches, using the stored transcript.
-See the [SCA-4146 change note](listen_pusher_pipeline/changes/2026-11-25-from-segments-continued-processing.md).
+See the [SCA-4146 change note](listen_pusher_pipeline/changes/2026-11-28-keyed-ios-from-segments-budget.md).
 
 ### Mobile Standard batch admission (default off)
 
