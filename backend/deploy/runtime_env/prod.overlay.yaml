@@ -101,17 +101,7 @@ overlay:
         FSR_USAGE_MONTH_TOTAL_EPOCH: {value: c2fs_20261026_r1, category: rollout}
         # Quiet-check empty exit (David 0192a6, lead2 9b4ffd); evaluated on backend-sync. Kill switch: false.
         EPISODE_COMPOSER_DEFAULT_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_COMPOSER_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_COMPOSER_DETAIL_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_COMPOSE_TRANSCRIPT_WAIT_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_COMPOSE_TRANSCRIPT_READY_ENABLED: {value: 'true', category: ops_kill}
         HOME_SETTLED_EMPTY_WIRE_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_EMPTY_MEMBER_CLEANUP_ENABLED: {value: 'false', category: ops_kill}
-        # Episodes off in prod (product decision 2026-11-16). Rollback: remove or set on.
-        EPISODES_ENABLED: {value: 'off', category: ops_kill}
-        OCCASION_CONVERSATIONS_ENABLED: {value: 'off', category: rollout}
-        EPISODE_COMPOSE_ANCHORED_WAIT_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_COMPOSE_SETTLED_TERMINAL_ENABLED: {value: 'true', category: ops_kill}
         CONVERSATION_NOTES_SCALED_DETAIL_ENABLED: {value: 'true', category: ops_kill}
         QUIET_EMPTY_EXIT_ENABLED: {value: 'true', category: rollout}
         # SCA-4019: a phone/pendant socket drop holds its mobile server-batch capture open for the
@@ -362,16 +352,7 @@ overlay:
         FSR_USAGE_MONTH_TOTAL_EPOCH: {value: c2fs_20261026_r1, category: rollout}
         # Mirrors backend-listen (co-host env parity); evaluated on backend-sync. Kill switch: false.
         EPISODE_COMPOSER_DEFAULT_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_COMPOSER_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_COMPOSER_DETAIL_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_COMPOSE_TRANSCRIPT_WAIT_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_COMPOSE_TRANSCRIPT_READY_ENABLED: {value: 'true', category: ops_kill}
         HOME_SETTLED_EMPTY_WIRE_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_EMPTY_MEMBER_CLEANUP_ENABLED: {value: 'false', category: ops_kill}
-        # Episodes off in prod (product decision 2026-11-16). Rollback: remove or set on.
-        EPISODES_ENABLED: {value: 'off', category: ops_kill}
-        EPISODE_COMPOSE_ANCHORED_WAIT_ENABLED: {value: 'true', category: ops_kill}
-        EPISODE_COMPOSE_SETTLED_TERMINAL_ENABLED: {value: 'true', category: ops_kill}
         CONVERSATION_NOTES_SCALED_DETAIL_ENABLED: {value: 'true', category: ops_kill}
         QUIET_EMPTY_EXIT_ENABLED: {value: 'true', category: rollout}
         HOME_TRANSCRIPTION_PRESENTATION_GATE: {value: 'true', category: ops_kill}
@@ -717,19 +698,9 @@ overlay:
           PUSHER_RECORD_CLOSE_NOTIFY_ENABLED_SERVE_UID_SHA256S: {value: '', category: rollout}
           PUSHER_RECORD_CLOSE_FAST_PATH_ENABLED: {value: 'true', category: ops_kill}
           EPISODE_COMPOSER_DEFAULT_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSER_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSER_DETAIL_ENABLED: {value: 'true', category: ops_kill}
           # Preserve the serving backend timings (ro-prod readback, 2026-11-15; SCA-2404).
-          EPISODE_COMPOSE_TRANSCRIPT_WAIT_SECONDS: {value: '1200', category: config}
           FIRST_SUMMARY_DEADLINE_SECONDS: {value: '60', category: config}
-          EPISODE_COMPOSE_TRANSCRIPT_WAIT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_TRANSCRIPT_READY_ENABLED: {value: 'true', category: ops_kill}
           HOME_SETTLED_EMPTY_WIRE_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_EMPTY_MEMBER_CLEANUP_ENABLED: {value: 'false', category: ops_kill}
-          # Episodes off in prod (product decision 2026-11-16). Rollback: remove or set on.
-          EPISODES_ENABLED: {value: 'off', category: ops_kill}
-          EPISODE_COMPOSE_ANCHORED_WAIT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_SETTLED_TERMINAL_ENABLED: {value: 'true', category: ops_kill}
           CONVERSATION_NOTES_SCALED_DETAIL_ENABLED: {value: 'true', category: ops_kill}
           RECORD_FRESH_MERGE_ENABLED: {value: 'false', category: ops_kill}
           RECORD_NOTES_EAGER_ENABLED: {value: 'false', category: ops_kill}
@@ -742,6 +713,8 @@ overlay:
           HOME_TRANSCRIPTION_DEADLINE_SECONDS: {value: '7200', category: config}
           HOME_TRANSCRIPTION_QUEUE_HOLD_ENABLED: {value: 'true', category: ops_kill}
           SYNC_FUTURE_CAPTURE_CLAMP_ENABLED: {value: 'false', category: rollout}
+          # Notes wait 120 s (code floor) instead of 600 s after the last synced audio. Rollback: remove (default 600).
+          SYNC_PROCESSING_QUIET_SECONDS: {value: '120', category: rollout}
           RECORD_SEAL_REPAIR_FRESH_ENABLED: {value: 'true', category: ops_kill}
           RECORD_INTAKE_AGE_PRIORITY_ENABLED: {value: 'true', category: ops_kill}
           HOME_TRANSCRIPTION_MAX_AGE_SECONDS: {value: '86400', category: config}
@@ -1164,16 +1137,7 @@ overlay:
           PUSHER_RECORD_CLOSE_NOTIFY_ENABLED_SERVE_UID_SHA256S: {value: '', category: rollout}
           PUSHER_RECORD_CLOSE_FAST_PATH_ENABLED: {value: 'true', category: ops_kill}
           EPISODE_COMPOSER_DEFAULT_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSER_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSER_DETAIL_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_TRANSCRIPT_WAIT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_TRANSCRIPT_READY_ENABLED: {value: 'true', category: ops_kill}
           HOME_SETTLED_EMPTY_WIRE_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_EMPTY_MEMBER_CLEANUP_ENABLED: {value: 'false', category: ops_kill}
-          # Episodes off in prod (product decision 2026-11-16). Rollback: remove or set on.
-          EPISODES_ENABLED: {value: 'off', category: ops_kill}
-          EPISODE_COMPOSE_ANCHORED_WAIT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_SETTLED_TERMINAL_ENABLED: {value: 'true', category: ops_kill}
           CONVERSATION_NOTES_SCALED_DETAIL_ENABLED: {value: 'true', category: ops_kill}
           RECORD_FRESH_MERGE_ENABLED: {value: 'false', category: ops_kill}
           RECORD_NOTES_EAGER_ENABLED: {value: 'false', category: ops_kill}
@@ -1556,6 +1520,8 @@ overlay:
           SYNC_LEGACY_COMPLETION_CONVERGENCE:
             value: 'true'
             category: rollout
+          # Notes wait 120 s (code floor) instead of 600 s after the last synced audio. Rollback: remove (default 600).
+          SYNC_PROCESSING_QUIET_SECONDS: {value: '120', category: rollout}
           SYNC_REPROCESS_SETTLE_SECONDS:
             value: '600'
             category: rollout
@@ -1594,6 +1560,10 @@ overlay:
         - SYNC_REPROCESS_COALESCE_ENABLED
         - REPEAT_WORK_REVISION_ENABLED
         env:
+          OBJECT_LAKE_WRITE_PERCENT: {value: '0', category: rollout}
+          OBJECT_LAKE_WRITE_ENABLED: {value: 'false', category: rollout}
+          OBJECT_LAKE_READ_ENABLED: {value: 'true', category: rollout}
+          OBJECT_LAKE_INLINE_MAX_BYTES: {value: '4096', category: rollout}
           TYPESENSE_HOST_PORT: {value: '443', category: rollout}
           SUMMARY_DEBT_REPAIR_ENABLED: {value: 'false', category: rollout}
           SONIOX_ORDERED_FINALIZE: {value: 'false', category: rollout}
@@ -1650,16 +1620,7 @@ overlay:
           PUSHER_RECORD_CLOSE_NOTIFY_ENABLED_SERVE_UID_SHA256S: {value: '', category: rollout}
           PUSHER_RECORD_CLOSE_FAST_PATH_ENABLED: {value: 'true', category: ops_kill}
           EPISODE_COMPOSER_DEFAULT_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSER_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSER_DETAIL_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_TRANSCRIPT_WAIT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_TRANSCRIPT_READY_ENABLED: {value: 'true', category: ops_kill}
           HOME_SETTLED_EMPTY_WIRE_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_EMPTY_MEMBER_CLEANUP_ENABLED: {value: 'false', category: ops_kill}
-          # Episodes off in prod (product decision 2026-11-16). Rollback: remove or set on.
-          EPISODES_ENABLED: {value: 'off', category: ops_kill}
-          EPISODE_COMPOSE_ANCHORED_WAIT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_SETTLED_TERMINAL_ENABLED: {value: 'true', category: ops_kill}
           CONVERSATION_NOTES_SCALED_DETAIL_ENABLED: {value: 'true', category: ops_kill}
           RECORD_FRESH_MERGE_ENABLED: {value: 'false', category: ops_kill}
           RECORD_NOTES_EAGER_ENABLED: {value: 'false', category: ops_kill}
@@ -1993,6 +1954,8 @@ overlay:
           SYNC_LEGACY_COMPLETION_CONVERGENCE:
             value: 'true'
             category: rollout
+          # Notes wait 120 s (code floor) instead of 600 s after the last synced audio. Rollback: remove (default 600).
+          SYNC_PROCESSING_QUIET_SECONDS: {value: '120', category: rollout}
           SYNC_REPROCESS_SETTLE_SECONDS:
             value: '600'
             category: rollout
@@ -2095,16 +2058,7 @@ overlay:
           PUSHER_RECORD_CLOSE_NOTIFY_ENABLED_SERVE_UID_SHA256S: {value: '', category: rollout}
           PUSHER_RECORD_CLOSE_FAST_PATH_ENABLED: {value: 'true', category: ops_kill}
           EPISODE_COMPOSER_DEFAULT_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSER_CONTEXT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSER_DETAIL_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_TRANSCRIPT_WAIT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_TRANSCRIPT_READY_ENABLED: {value: 'true', category: ops_kill}
           HOME_SETTLED_EMPTY_WIRE_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_EMPTY_MEMBER_CLEANUP_ENABLED: {value: 'false', category: ops_kill}
-          # Episodes off in prod (product decision 2026-11-16). Rollback: remove or set on.
-          EPISODES_ENABLED: {value: 'off', category: ops_kill}
-          EPISODE_COMPOSE_ANCHORED_WAIT_ENABLED: {value: 'true', category: ops_kill}
-          EPISODE_COMPOSE_SETTLED_TERMINAL_ENABLED: {value: 'true', category: ops_kill}
           CONVERSATION_NOTES_SCALED_DETAIL_ENABLED: {value: 'true', category: ops_kill}
           RECORD_FRESH_MERGE_ENABLED: {value: 'false', category: ops_kill}
           RECORD_NOTES_EAGER_ENABLED: {value: 'false', category: ops_kill}
@@ -2122,6 +2076,8 @@ overlay:
           HOME_TRANSCRIPTION_DEADLINE_SECONDS: {value: '7200', category: config}
           HOME_TRANSCRIPTION_QUEUE_HOLD_ENABLED: {value: 'true', category: ops_kill}
           SYNC_FUTURE_CAPTURE_CLAMP_ENABLED: {value: 'true', category: rollout}
+          # Notes wait 120 s (code floor) instead of 600 s after the last synced audio. Rollback: remove (default 600).
+          SYNC_PROCESSING_QUIET_SECONDS: {value: '120', category: rollout}
           RECORD_SEAL_REPAIR_FRESH_ENABLED: {value: 'true', category: ops_kill}
           RECORD_INTAKE_AGE_PRIORITY_ENABLED: {value: 'true', category: ops_kill}
           HOME_TRANSCRIPTION_MAX_AGE_SECONDS: {value: '86400', category: config}
