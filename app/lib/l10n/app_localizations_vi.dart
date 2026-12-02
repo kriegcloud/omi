@@ -8372,19 +8372,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get ifYouCancel => 'Nếu bạn hủy:';
 
   @override
-  String get cancelConsequenceNoAccess => 'Không còn truy cập không giới hạn khi kết thúc kỳ thanh toán.';
+  String get cancelConsequenceNoAccess => 'Chép lời trên đám mây bị giới hạn trong số giờ hằng tháng của gói miễn phí.';
 
   @override
-  String get cancelConsequenceBattery => 'Tiêu thụ pin gấp 7 lần (xử lý trên thiết bị)';
+  String get cancelConsequenceBattery =>
+      'Sau khi hết giờ đám mây miễn phí, bạn có thể chép lời trên điện thoại được hỗ trợ.';
 
   @override
-  String get cancelConsequenceQuality => 'Chất lượng phiên âm thấp hơn 30% (mô hình trên thiết bị)';
-
-  @override
-  String get cancelConsequenceDelay => 'Độ trễ xử lý 5-7 giây (mô hình trên thiết bị)';
-
-  @override
-  String get cancelConsequenceSpeakers => 'Không thể nhận dạng người nói.';
+  String get cancelConsequenceSpeakers => 'Không thể nhận ra người khác qua giọng nói.';
 
   @override
   String get confirmAndCancel => 'Xác nhận và hủy';
@@ -9275,18 +9270,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get deviceTutorial => 'Cách sử dụng Omi';
-
-  @override
-  String get deviceOnboardingTranscriptionTitle => 'Nói vào Omi của bạn';
-
-  @override
-  String get deviceOnboardingTranscriptionSubtitle => 'Nói vài câu và xem chúng hiện ra theo thời gian thực';
-
-  @override
-  String get deviceOnboardingGoodJob => 'Tuyệt vời!';
-
-  @override
-  String get deviceOnboardingStartSpeaking => 'Bắt đầu nói…';
 
   @override
   String get deviceOnboardingAskQuestionTitle => 'Hỏi Omi một câu';
@@ -13837,6 +13820,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get summaryFailedTitle => 'Không thể tóm tắt';
 
   @override
+  String get summaryProviderQuota => 'Nạp thêm tiền vào tài khoản của nhà cung cấp AI hoặc kiểm tra hạn mức.';
+
+  @override
+  String get summaryProviderRateLimit => 'Nhà cung cấp AI của bạn đang giới hạn tần suất yêu cầu. Hãy thử lại sau.';
+
+  @override
+  String get summaryProviderInvalidKey => 'Cập nhật khóa API của nhà cung cấp AI trong phần Cài đặt.';
+
+  @override
   String get summaryFailedBody => 'Đã xảy ra lỗi khi tóm tắt cuộc trò chuyện này.';
 
   @override
@@ -14385,12 +14377,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String trialUpsellTitle(int days) {
-    return 'Bạn được nâng lên $days ngày miễn phí';
+    return 'Dùng thử Omi Pro miễn phí $days ngày';
   }
 
   @override
-  String trialUpsellBody(int days) {
-    return '$days ngày Omi Pro miễn phí. Chúng tôi sẽ nhắc trước khi tính phí. Hủy bất cứ lúc nào.';
+  String get trialUpsellCardNote => 'Thêm thẻ để bắt đầu. Hôm nay bạn không phải trả gì.';
+
+  @override
+  String trialUpsellRenewalTerms(int days) {
+    return 'Sau $days ngày, gói trả phí sẽ bắt đầu với giá bên dưới, trừ khi bạn hủy trước. Hủy trong Cài đặt > Gói & Mức sử dụng.';
   }
 
   @override
@@ -16078,18 +16073,8 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String paywallTrialBilledYearlyAt(String price) {
-    return 'Được tính phí hằng năm là $price';
-  }
-
-  @override
   String paywallTrialSavePercent(int percent) {
     return 'Tiết kiệm $percent%';
-  }
-
-  @override
-  String paywallTrialYearlyTerms(int days, String perMonth, String price) {
-    return 'Dùng miễn phí $days ngày, sau đó $perMonth/tháng, tính phí hằng năm là $price';
   }
 
   @override
@@ -16159,4 +16144,96 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pairingHelpOtherDevices => 'Bạn đang dùng thiết bị khác? Xem tất cả thiết bị được hỗ trợ';
+
+  @override
+  String get connectAgentChatApps => 'Ứng dụng trò chuyện';
+
+  @override
+  String get connectClaudeTitle => 'Kết nối Claude';
+
+  @override
+  String get connectClaudeSubtitle =>
+      'Mất khoảng một phút. Bạn chỉ cần thêm Omi vào Claude một lần để dùng trên điện thoại và máy tính.';
+
+  @override
+  String get connectClaudeStepCopy => 'Chúng tôi sẽ sao chép liên kết máy chủ của Omi';
+
+  @override
+  String get connectClaudeStepCopyBody => 'Liên kết sẽ có trong clipboard khi Claude mở.';
+
+  @override
+  String get connectClaudeStepAdd => 'Dán liên kết vào trình kết nối tùy chỉnh';
+
+  @override
+  String get connectClaudeStepAddBody =>
+      'Claude sẽ mở biểu mẫu “Add custom connector”. Đặt tên là Omi rồi dán liên kết.';
+
+  @override
+  String get connectClaudeStepApprove => 'Nhấn Add, rồi Connect và đăng nhập vào Omi';
+
+  @override
+  String get connectClaudeStepApproveBody =>
+      'Dùng cùng tài khoản bạn sử dụng ở đây, rồi quay lại. Chúng tôi sẽ tự động kiểm tra kết nối.';
+
+  @override
+  String get connectClaudeOpen => 'Sao chép liên kết và mở Claude';
+
+  @override
+  String get disconnectClaude => 'Ngắt kết nối Claude';
+
+  @override
+  String get disconnectClaudeQuestion => 'Ngắt kết nối Claude?';
+
+  @override
+  String get disconnectClaudeMessage =>
+      'Claude sẽ không còn đọc được ký ức, cuộc trò chuyện hoặc nhiệm vụ Omi của bạn.';
+
+  @override
+  String get connectAiPromptTitle => 'Dùng Omi với AI bạn vẫn dùng';
+
+  @override
+  String get connectAiPromptSubtitle => 'Kết nối một lần, rồi hỏi về các cuộc trò chuyện, ký ức và nhiệm vụ của bạn.';
+
+  @override
+  String get connectAiPromptChatGptDetail => 'Một lần chạm';
+
+  @override
+  String get connectAiPromptClaudeDetail => 'Khoảng một phút';
+
+  @override
+  String get connectAiPromptNoAiTools => 'Tôi không dùng công cụ AI';
+
+  @override
+  String connectClaudeClientIdHint(String clientId) {
+    return 'Nếu Claude yêu cầu OAuth Client ID, hãy nhập $clientId và để trống client secret.';
+  }
+
+  @override
+  String connectAiPromptSettingsHint(String destination) {
+    return 'Bạn có thể kết nối bất cứ lúc nào trong Cài đặt › $destination.';
+  }
+
+  @override
+  String get connectAgentOtherAgentDetail => 'Claude Code, Codex, Cursor và nhiều công cụ khác';
+
+  @override
+  String get connectAiPromptGearHint => 'Kết nối ChatGPT, Claude hoặc các agent của bạn bất cứ lúc nào trong Cài đặt.';
+
+  @override
+  String get recapNotifyTitle => 'Bản tóm tắt hằng ngày đã sẵn sàng';
+
+  @override
+  String get recapNotifyBody =>
+      'Omi tóm tắt ngày của bạn: những điểm nổi bật, quyết định và nhiệm vụ. Bật thông báo để nhận từng bản tóm tắt ngay khi sẵn sàng.';
+
+  @override
+  String get recapNotifyAllow => 'Bật thông báo';
+
+  @override
+  String get livePreviewLiveTextReason => 'Xem các từ của bạn xuất hiện khi bạn nói.';
+
+  @override
+  String paywallTrialFirstChargeOn(String date) {
+    return 'Nếu bắt đầu hôm nay, thu phí lần đầu khoảng $date';
+  }
 }

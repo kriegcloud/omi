@@ -8367,19 +8367,14 @@ class AppLocalizationsCs extends AppLocalizations {
   String get ifYouCancel => 'Pokud zrušíte:';
 
   @override
-  String get cancelConsequenceNoAccess => 'Na konci fakturačního období již nebudete mít neomezený přístup.';
+  String get cancelConsequenceNoAccess => 'Přepis v cloudu je omezen na měsíční hodiny bezplatného tarifu.';
 
   @override
-  String get cancelConsequenceBattery => '7x větší spotřeba baterie (zpracování na zařízení)';
+  String get cancelConsequenceBattery =>
+      'Po vyčerpání bezplatných cloudových hodin můžete přepisovat na podporovaném telefonu.';
 
   @override
-  String get cancelConsequenceQuality => 'O 30 % nižší kvalita přepisu (modely na zařízení)';
-
-  @override
-  String get cancelConsequenceDelay => '5-7 sekundové zpoždění zpracování (modely na zařízení)';
-
-  @override
-  String get cancelConsequenceSpeakers => 'Nelze identifikovat mluvčí.';
+  String get cancelConsequenceSpeakers => 'Nerozpozná ostatní lidi podle hlasu.';
 
   @override
   String get confirmAndCancel => 'Potvrdit a zrušit';
@@ -9275,18 +9270,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get deviceTutorial => 'Jak používat Omi';
-
-  @override
-  String get deviceOnboardingTranscriptionTitle => 'Mluvte do svého Omi';
-
-  @override
-  String get deviceOnboardingTranscriptionSubtitle => 'Řekněte pár slov a sledujte, jak se zobrazují v reálném čase';
-
-  @override
-  String get deviceOnboardingGoodJob => 'Skvělá práce!';
-
-  @override
-  String get deviceOnboardingStartSpeaking => 'Začněte mluvit…';
 
   @override
   String get deviceOnboardingAskQuestionTitle => 'Zeptejte se Omi';
@@ -13838,6 +13821,16 @@ class AppLocalizationsCs extends AppLocalizations {
   String get summaryFailedTitle => 'Shrnutí se nezdařilo';
 
   @override
+  String get summaryProviderQuota => 'Dobijte kredit u svého poskytovatele AI nebo zkontrolujte kvótu.';
+
+  @override
+  String get summaryProviderRateLimit =>
+      'Váš poskytovatel AI omezuje počet požadavků za určitou dobu. Zkuste to později.';
+
+  @override
+  String get summaryProviderInvalidKey => 'Aktualizujte klíč API svého poskytovatele AI v nastavení.';
+
+  @override
   String get summaryFailedBody => 'Při shrnování této konverzace se něco pokazilo.';
 
   @override
@@ -14385,12 +14378,15 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String trialUpsellTitle(int days) {
-    return 'Získali jste $days dní zdarma';
+    return 'Vyzkoušejte Omi Pro zdarma na $days dní';
   }
 
   @override
-  String trialUpsellBody(int days) {
-    return '$days dní Omi Pro na nás. Připomeneme se před účtováním. Zrušte kdykoli.';
+  String get trialUpsellCardNote => 'Pro začátek přidejte kartu. Dnes nic neplatíte.';
+
+  @override
+  String trialUpsellRenewalTerms(int days) {
+    return 'Po $days dnech začne placený plán za cenu níže, pokud předtím nezrušíte. Zrušit můžete v „Nastavení > Plán a využití“.';
   }
 
   @override
@@ -16072,18 +16068,8 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
-  String paywallTrialBilledYearlyAt(String price) {
-    return 'Roční platba: $price';
-  }
-
-  @override
   String paywallTrialSavePercent(int percent) {
     return 'Ušetřete $percent%';
-  }
-
-  @override
-  String paywallTrialYearlyTerms(int days, String perMonth, String price) {
-    return '$days dnů zdarma, potom $perMonth/měs., roční platba $price';
   }
 
   @override
@@ -16153,4 +16139,95 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get pairingHelpOtherDevices => 'Používáte jiné zařízení? Zobrazit všechna podporovaná zařízení';
+
+  @override
+  String get connectAgentChatApps => 'Chatovací aplikace';
+
+  @override
+  String get connectClaudeTitle => 'Připojit Claude';
+
+  @override
+  String get connectClaudeSubtitle =>
+      'Zabere to asi minutu. Přidejte Omi do Claude jen jednou a bude fungovat v telefonu i počítači.';
+
+  @override
+  String get connectClaudeStepCopy => 'Zkopírujeme odkaz na server Omi';
+
+  @override
+  String get connectClaudeStepCopyBody => 'Až se otevře Claude, odkaz už bude ve schránce.';
+
+  @override
+  String get connectClaudeStepAdd => 'Vložte ho do vlastního konektoru';
+
+  @override
+  String get connectClaudeStepAddBody =>
+      'Claude otevře formulář „Přidat vlastní konektor“. Pojmenujte ho Omi a vložte odkaz.';
+
+  @override
+  String get connectClaudeStepApprove => 'Klepněte na „Přidat“, potom na „Připojit“ a přihlaste se do Omi';
+
+  @override
+  String get connectClaudeStepApproveBody =>
+      'Použijte stejný účet jako tady a pak se vraťte. Připojení ověříme automaticky.';
+
+  @override
+  String get connectClaudeOpen => 'Zkopírovat odkaz a otevřít Claude';
+
+  @override
+  String get disconnectClaude => 'Odpojit Claude';
+
+  @override
+  String get disconnectClaudeQuestion => 'Odpojit Claude?';
+
+  @override
+  String get disconnectClaudeMessage => 'Claude už nebude moct číst vaše vzpomínky, konverzace ani úkoly v Omi.';
+
+  @override
+  String get connectAiPromptTitle => 'Připojte Omi k AI, kterou už používáte';
+
+  @override
+  String get connectAiPromptSubtitle => 'Připojte ji jednou a pak se ptejte na své konverzace, vzpomínky a úkoly.';
+
+  @override
+  String get connectAiPromptChatGptDetail => 'Jedním klepnutím';
+
+  @override
+  String get connectAiPromptClaudeDetail => 'Asi minuta';
+
+  @override
+  String get connectAiPromptNoAiTools => 'Nepoužívám nástroje AI';
+
+  @override
+  String connectClaudeClientIdHint(String clientId) {
+    return 'Pokud Claude požádá o OAuth Client ID, zadejte $clientId a tajný klíč klienta nechte prázdný.';
+  }
+
+  @override
+  String connectAiPromptSettingsHint(String destination) {
+    return 'Připojit se můžete kdykoli v Nastavení › $destination.';
+  }
+
+  @override
+  String get connectAgentOtherAgentDetail => 'Claude Code, Codex, Cursor a další';
+
+  @override
+  String get connectAiPromptGearHint => 'ChatGPT, Claude nebo své agenty můžete připojit kdykoli v Nastavení.';
+
+  @override
+  String get recapNotifyTitle => 'Váš denní přehled je připraven';
+
+  @override
+  String get recapNotifyBody =>
+      'Omi shrnuje váš den: nejdůležitější okamžiky, rozhodnutí a úkoly. Zapněte si oznámení, abyste měli každé shrnutí k dispozici hned, jakmile bude připravené.';
+
+  @override
+  String get recapNotifyAllow => 'Zapnout oznámení';
+
+  @override
+  String get livePreviewLiveTextReason => 'Sledujte, jak se vaše slova objevují, když mluvíte.';
+
+  @override
+  String paywallTrialFirstChargeOn(String date) {
+    return 'Pokud začnete dnes, první platba kolem $date';
+  }
 }

@@ -8446,19 +8446,14 @@ class AppLocalizationsTl extends AppLocalizations {
   String get ifYouCancel => 'Kung magcancel ka:';
 
   @override
-  String get cancelConsequenceNoAccess => 'Hindi na may unlimited access sa pagtatapos ng iyong billing period.';
+  String get cancelConsequenceNoAccess => 'Limitado ang cloud transcription sa buwanang oras ng libreng plan.';
 
   @override
-  String get cancelConsequenceBattery => '7x higit pang battery usage (on-device processing)';
+  String get cancelConsequenceBattery =>
+      'Pagkatapos ng libreng cloud hours mo, puwede kang mag-transcribe sa suportadong phone.';
 
   @override
-  String get cancelConsequenceQuality => '30% mas mababang transcription quality (on-device models)';
-
-  @override
-  String get cancelConsequenceDelay => '5-7 segundo processing delay (on-device models)';
-
-  @override
-  String get cancelConsequenceSpeakers => 'Hindi makakagawa ng identify sa mga speakers.';
+  String get cancelConsequenceSpeakers => 'Hindi makikilala ang ibang tao sa kanilang boses.';
 
   @override
   String get confirmAndCancel => 'Kumpirmahin & Magcancel';
@@ -9358,19 +9353,6 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get deviceTutorial => 'Paano Gamitin ang Omi';
-
-  @override
-  String get deviceOnboardingTranscriptionTitle => 'Magsalita sa Iyong Omi';
-
-  @override
-  String get deviceOnboardingTranscriptionSubtitle =>
-      'Magsabi ng ilang salita at panoorin itong lumitaw nang real-time';
-
-  @override
-  String get deviceOnboardingGoodJob => 'Magaling!';
-
-  @override
-  String get deviceOnboardingStartSpeaking => 'Magsimulang magsalita…';
 
   @override
   String get deviceOnboardingAskQuestionTitle => 'Magtanong sa Omi';
@@ -13947,6 +13929,16 @@ class AppLocalizationsTl extends AppLocalizations {
   String get summaryFailedTitle => 'Hindi ma-summarize';
 
   @override
+  String get summaryProviderQuota => 'Magdagdag ng balanse sa account mo sa AI provider o tingnan ang quota nito.';
+
+  @override
+  String get summaryProviderRateLimit =>
+      'Nililimitahan ng AI provider mo ang dalas ng mga request. Subukan ulit mamaya.';
+
+  @override
+  String get summaryProviderInvalidKey => 'I-update ang API key ng AI provider mo sa Mga Setting.';
+
+  @override
   String get summaryFailedBody => 'Nagkaproblema habang ini-summarize ang usapang ito.';
 
   @override
@@ -14501,12 +14493,15 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String trialUpsellTitle(int days) {
-    return 'Na-upgrade ka sa $days araw na libre';
+    return 'Subukan ang Omi Pro nang libre sa loob ng $days araw';
   }
 
   @override
-  String trialUpsellBody(int days) {
-    return '$days araw ng Omi Pro, libre mula sa amin. Paalalahanan ka namin bago masingil. Kanselahin anumang oras.';
+  String get trialUpsellCardNote => 'Magdagdag ng card para magsimula. Wala kang babayaran ngayon.';
+
+  @override
+  String trialUpsellRenewalTerms(int days) {
+    return 'Pagkalipas ng $days araw, magsisimula ang bayad na plan sa presyo sa ibaba maliban kung magkansela ka bago noon. Magkansela sa Mga Setting > Plan & Paggamit.';
   }
 
   @override
@@ -16209,18 +16204,8 @@ class AppLocalizationsTl extends AppLocalizations {
   }
 
   @override
-  String paywallTrialBilledYearlyAt(String price) {
-    return 'Sisingilin taun-taon ng $price';
-  }
-
-  @override
   String paywallTrialSavePercent(int percent) {
     return 'Makatipid ng $percent%';
-  }
-
-  @override
-  String paywallTrialYearlyTerms(int days, String perMonth, String price) {
-    return '$days araw na libre, pagkatapos ay $perMonth/buwan, sisingilin taun-taon ng $price';
   }
 
   @override
@@ -16292,4 +16277,96 @@ class AppLocalizationsTl extends AppLocalizations {
 
   @override
   String get pairingHelpOtherDevices => 'Ibang device ang gamit mo? Tingnan ang lahat ng suportadong device';
+
+  @override
+  String get connectAgentChatApps => 'Mga Chat App';
+
+  @override
+  String get connectClaudeTitle => 'Ikonekta ang Claude';
+
+  @override
+  String get connectClaudeSubtitle =>
+      'Tumatagal nang halos isang minuto. Idagdag ang Omi nang isang beses sa Claude para magamit ito sa iyong telepono at computer.';
+
+  @override
+  String get connectClaudeStepCopy => 'Kokopyahin namin ang server link ng Omi';
+
+  @override
+  String get connectClaudeStepCopyBody => 'Nasa clipboard mo na ito kapag binuksan ang Claude.';
+
+  @override
+  String get connectClaudeStepAdd => 'I-paste ito sa isang custom connector';
+
+  @override
+  String get connectClaudeStepAddBody =>
+      'Bubuksan ng Claude ang form na “Add custom connector.” Pangalanan itong Omi at i-paste ang link.';
+
+  @override
+  String get connectClaudeStepApprove => 'I-tap ang Add, pagkatapos ang Connect, at mag-sign in sa Omi';
+
+  @override
+  String get connectClaudeStepApproveBody =>
+      'Gamitin ang account na ginagamit mo rito, pagkatapos ay bumalik. Awtomatiko naming susuriin ang koneksyon.';
+
+  @override
+  String get connectClaudeOpen => 'Kopyahin ang Link at Buksan ang Claude';
+
+  @override
+  String get disconnectClaude => 'Idiskonekta ang Claude';
+
+  @override
+  String get disconnectClaudeQuestion => 'Idiskonekta ang Claude?';
+
+  @override
+  String get disconnectClaudeMessage => 'Hindi na mababasa ng Claude ang iyong mga alaala, usapan, o gawain sa Omi.';
+
+  @override
+  String get connectAiPromptTitle => 'Dalhin ang Omi sa AI na ginagamit mo na';
+
+  @override
+  String get connectAiPromptSubtitle =>
+      'Kumonekta nang isang beses, pagkatapos ay magtanong tungkol sa iyong mga usapan, alaala, at gawain.';
+
+  @override
+  String get connectAiPromptChatGptDetail => 'Isang tap';
+
+  @override
+  String get connectAiPromptClaudeDetail => 'Halos isang minuto';
+
+  @override
+  String get connectAiPromptNoAiTools => 'Hindi Ako Gumagamit ng AI Tools';
+
+  @override
+  String connectClaudeClientIdHint(String clientId) {
+    return 'Kung hihingi ang Claude ng OAuth Client ID, ilagay ang $clientId at iwang blangko ang client secret.';
+  }
+
+  @override
+  String connectAiPromptSettingsHint(String destination) {
+    return 'Maaari kang kumonekta anumang oras sa Mga Setting › $destination.';
+  }
+
+  @override
+  String get connectAgentOtherAgentDetail => 'Claude Code, Codex, Cursor, at iba pa';
+
+  @override
+  String get connectAiPromptGearHint => 'Ikonekta ang ChatGPT, Claude, o ang mga agent mo anumang oras sa Mga Setting.';
+
+  @override
+  String get recapNotifyTitle => 'Handa na ang pang-araw-araw mong recap';
+
+  @override
+  String get recapNotifyBody =>
+      'Binubuod ni Omi ang araw mo: mahahalagang pangyayari, desisyon, at gawain. I-on ang mga notification para matanggap ang bawat buod kapag handa na ito.';
+
+  @override
+  String get recapNotifyAllow => 'I-on ang mga Notification';
+
+  @override
+  String get livePreviewLiveTextReason => 'Kitang-kita ang iyong mga salita habang nagsasalita ka.';
+
+  @override
+  String paywallTrialFirstChargeOn(String date) {
+    return 'Kung magsisimula ka ngayon, unang singil bandang $date';
+  }
 }

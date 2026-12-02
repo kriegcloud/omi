@@ -13,8 +13,12 @@ from utils.conversations.processing_trigger import ProcessingTrigger
 ROTATION_PAUSE_SECONDS = 1.5
 LIVE_SUMMARY_FIELD = 'v3_live_summary'
 LIVE_TITLE_STATE = 'v3_live_title_state'
+# Reliability experiment end_open_conversation: True on a user-ended conversation the builder wrote from
+# its End's live words alone (utils/conversations/v3/end_record.py), until its first stored speech lands.
+END_RECORD = 'v3_end_record'
 # Stamped on a recording that rotation sealed: the listen hard cap in force, in seconds.
 ROTATION_CAP_FIELD = 'v3_rotation_cap_seconds'
+SETTLE_UNTIL_FIELD = 'v3_settle_until'
 NATIVE_MANUAL_STOP = 'v3_native_manual_stop'
 NATIVE_MANUAL_INPUT_REVISION = 'v3_native_manual_input_revision'
 NATIVE_MANUAL_READY = 'v3_native_manual_ready_revision'
@@ -238,6 +242,8 @@ def created_eligible(row):
         row
         and row.get('v3_derived')
         and row.get('v3_notes_written')
+        # Notes written from live words alone (end_open_conversation, end_record) wait for the stored transcript.
+        and not row.get(END_RECORD)
         and not row.get('recording')
         and not row.get('deleted')
         and not row.get('discarded')

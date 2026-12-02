@@ -8371,19 +8371,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get ifYouCancel => 'Jos peruutat:';
 
   @override
-  String get cancelConsequenceNoAccess => 'Ei enää rajoittamatonta pääsyä laskutusjakson lopussa.';
+  String get cancelConsequenceNoAccess => 'Pilvilitterointi on rajattu ilmaisen paketin kuukausittaisiin tunteihin.';
 
   @override
-  String get cancelConsequenceBattery => '7x enemmän akunkäyttöä (laitteella käsittely)';
+  String get cancelConsequenceBattery => 'Kun ilmaiset pilvitunnit loppuvat, voit litteroida tuetulla puhelimella.';
 
   @override
-  String get cancelConsequenceQuality => '30% heikompi transkriptiolaatu (laitteen mallit)';
-
-  @override
-  String get cancelConsequenceDelay => '5-7 sekunnin käsittelyviive (laitteen mallit)';
-
-  @override
-  String get cancelConsequenceSpeakers => 'Ei voi tunnistaa puhujia.';
+  String get cancelConsequenceSpeakers => 'Ei tunnista muita ihmisiä äänestä.';
 
   @override
   String get confirmAndCancel => 'Vahvista ja peruuta';
@@ -9276,18 +9270,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get deviceTutorial => 'Näin käytät Omia';
-
-  @override
-  String get deviceOnboardingTranscriptionTitle => 'Puhu Omi-laitteeseesi';
-
-  @override
-  String get deviceOnboardingTranscriptionSubtitle => 'Sano muutama sana ja katso, miten ne ilmestyvät reaaliajassa';
-
-  @override
-  String get deviceOnboardingGoodJob => 'Hienosti!';
-
-  @override
-  String get deviceOnboardingStartSpeaking => 'Ala puhua…';
 
   @override
   String get deviceOnboardingAskQuestionTitle => 'Esitä Omille kysymys';
@@ -13842,6 +13824,15 @@ class AppLocalizationsFi extends AppLocalizations {
   String get summaryFailedTitle => 'Tiivistäminen epäonnistui';
 
   @override
+  String get summaryProviderQuota => 'Lisää saldoa tekoälypalvelusi tilille tai tarkista käyttökiintiö.';
+
+  @override
+  String get summaryProviderRateLimit => 'Tekoälypalvelusi rajoittaa pyyntöjen tahtia. Yritä myöhemmin uudelleen.';
+
+  @override
+  String get summaryProviderInvalidKey => 'Päivitä tekoälypalvelusi API-avain asetuksissa.';
+
+  @override
   String get summaryFailedBody => 'Jokin meni vikaan tätä keskustelua tiivistettäessä.';
 
   @override
@@ -14390,12 +14381,15 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String trialUpsellTitle(int days) {
-    return 'Sait $days päivää ilmaiseksi';
+    return 'Kokeile Omi Prota ilmaiseksi $days päivää';
   }
 
   @override
-  String trialUpsellBody(int days) {
-    return '$days päivää Omi Prota meidän piikkiimme. Muistutamme ennen veloitusta. Peru milloin vain.';
+  String get trialUpsellCardNote => 'Lisää kortti aloittaaksesi. Tänään et maksa mitään.';
+
+  @override
+  String trialUpsellRenewalTerms(int days) {
+    return '$days päivän jälkeen maksullinen paketti alkaa alla olevalla hinnalla, ellet peru sitä ennen. Peru kohdassa Asetukset > Paketti ja käyttö.';
   }
 
   @override
@@ -16082,18 +16076,8 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
-  String paywallTrialBilledYearlyAt(String price) {
-    return 'Veloitetaan vuosittain: $price';
-  }
-
-  @override
   String paywallTrialSavePercent(int percent) {
     return 'Säästä $percent%';
-  }
-
-  @override
-  String paywallTrialYearlyTerms(int days, String perMonth, String price) {
-    return '$days päivää maksutta, sitten $perMonth/kk, vuosiveloitus $price';
   }
 
   @override
@@ -16164,4 +16148,95 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get pairingHelpOtherDevices => 'Käytätkö toista laitetta? Katso kaikki tuetut laitteet';
+
+  @override
+  String get connectAgentChatApps => 'Chat-sovellukset';
+
+  @override
+  String get connectClaudeTitle => 'Yhdistä Claude';
+
+  @override
+  String get connectClaudeSubtitle =>
+      'Tämä vie noin minuutin. Lisäät Omin kerran Claudeen, minkä jälkeen se toimii puhelimessasi ja tietokoneellasi.';
+
+  @override
+  String get connectClaudeStepCopy => 'Kopioimme Omin palvelinlinkin';
+
+  @override
+  String get connectClaudeStepCopyBody => 'Linkki on leikepöydällä, kun Claude avautuu.';
+
+  @override
+  String get connectClaudeStepAdd => 'Liitä se mukautettuun liittimeen';
+
+  @override
+  String get connectClaudeStepAddBody =>
+      'Claude avautuu Lisää mukautettu liitin -näkymään. Anna sille nimeksi Omi ja liitä linkki.';
+
+  @override
+  String get connectClaudeStepApprove => 'Napauta Lisää ja sitten Yhdistä ja kirjaudu Omiin';
+
+  @override
+  String get connectClaudeStepApproveBody =>
+      'Käytä samaa tiliä kuin täällä ja palaa sitten takaisin. Tarkistamme yhteyden automaattisesti.';
+
+  @override
+  String get connectClaudeOpen => 'Kopioi linkki ja avaa Claude';
+
+  @override
+  String get disconnectClaude => 'Katkaise yhteys Claudeen';
+
+  @override
+  String get disconnectClaudeQuestion => 'Katkaistaanko yhteys Claudeen?';
+
+  @override
+  String get disconnectClaudeMessage => 'Claude ei voi enää lukea Omi-muistojasi, keskustelujasi tai tehtäviäsi.';
+
+  @override
+  String get connectAiPromptTitle => 'Tuo Omi käyttämääsi tekoälyyn';
+
+  @override
+  String get connectAiPromptSubtitle => 'Yhdistä kerran ja kysy sitten keskusteluistasi, muistoistasi ja tehtävistäsi.';
+
+  @override
+  String get connectAiPromptChatGptDetail => 'Yhdellä napautuksella';
+
+  @override
+  String get connectAiPromptClaudeDetail => 'Noin minuutti';
+
+  @override
+  String get connectAiPromptNoAiTools => 'En käytä tekoälytyökaluja';
+
+  @override
+  String connectClaudeClientIdHint(String clientId) {
+    return 'Jos Claude pyytää OAuth-asiakastunnusta, syötä $clientId ja jätä asiakkaan salaisuus tyhjäksi.';
+  }
+
+  @override
+  String connectAiPromptSettingsHint(String destination) {
+    return 'Voit yhdistää milloin tahansa kohdassa Asetukset › $destination.';
+  }
+
+  @override
+  String get connectAgentOtherAgentDetail => 'Claude Code, Codex, Cursor ja muut';
+
+  @override
+  String get connectAiPromptGearHint => 'Yhdistä ChatGPT, Claude tai agenttisi milloin tahansa Asetuksissa.';
+
+  @override
+  String get recapNotifyTitle => 'Päivän yhteenveto on valmis';
+
+  @override
+  String get recapNotifyBody =>
+      'Omi kokoaa päivästäsi yhteenvedon: kohokohdat, päätökset ja tehtävät. Ota ilmoitukset käyttöön, niin saat jokaisen yhteenvedon heti, kun se on valmis.';
+
+  @override
+  String get recapNotifyAllow => 'Ota ilmoitukset käyttöön';
+
+  @override
+  String get livePreviewLiveTextReason => 'Katso sanasi ilmestyvän puhuessasi.';
+
+  @override
+  String paywallTrialFirstChargeOn(String date) {
+    return 'Jos aloitat tänään, ensimmäinen veloitus noin $date';
+  }
 }

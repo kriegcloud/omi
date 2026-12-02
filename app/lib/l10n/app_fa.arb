@@ -9962,23 +9962,15 @@
     "@ifYouCancel": {
         "description": "Header for consequences list"
     },
-    "cancelConsequenceNoAccess": "در پایان دوره صورت‌حساب دیگر دسترسی نامحدود ندارید.",
+    "cancelConsequenceNoAccess": "رونویسی ابری به ساعت‌های ماهانهٔ طرح رایگان محدود است.",
     "@cancelConsequenceNoAccess": {
         "description": "Cancel consequence"
     },
-    "cancelConsequenceBattery": "مصرف باتری 7 برابر بیشتر (پردازش روی دستگاه)",
+    "cancelConsequenceBattery": "پس از پایان ساعت‌های ابری رایگان، می‌توانید روی یک گوشی پشتیبانی‌شده رونویسی کنید.",
     "@cancelConsequenceBattery": {
         "description": "Cancel consequence"
     },
-    "cancelConsequenceQuality": "کیفیت رونویسی 30٪ پایین‌تر (مدل‌های روی دستگاه)",
-    "@cancelConsequenceQuality": {
-        "description": "Cancel consequence"
-    },
-    "cancelConsequenceDelay": "تاخیر پردازش 5-7 ثانیه (مدل‌های روی دستگاه)",
-    "@cancelConsequenceDelay": {
-        "description": "Cancel consequence"
-    },
-    "cancelConsequenceSpeakers": "نمی‌تواند گوینده‌ها را شناسایی کند.",
+    "cancelConsequenceSpeakers": "نمی‌تواند افراد دیگر را از روی صدا تشخیص دهد.",
     "@cancelConsequenceSpeakers": {
         "description": "Cancel consequence"
     },
@@ -10349,10 +10341,6 @@
     "memoryProvenanceIphone": "iPhone",
     "memoryProvenanceAndroid": "Android",
     "deviceTutorial": "نحوه استفاده از Omi",
-    "deviceOnboardingTranscriptionTitle": "با Omi خود صحبت کنید",
-    "deviceOnboardingTranscriptionSubtitle": "چند کلمه بگویید و ظاهر شدن آن‌ها را به‌صورت لحظه‌ای ببینید",
-    "deviceOnboardingGoodJob": "آفرین!",
-    "deviceOnboardingStartSpeaking": "شروع به صحبت کنید…",
     "deviceOnboardingAskQuestionTitle": "از Omi سؤالی بپرسید",
     "deviceOnboardingAskQuestionSubtitle": "یک‌بار دکمه را فشار دهید، سؤالتان را بگویید و پس از پایان دوباره فشار دهید",
     "deviceOnboardingProcessingQuestion": "در حال پردازش سؤال شما…",
@@ -11634,6 +11622,9 @@
     "summaryLimitTitle": "به سقف خلاصه‌ها رسیدید",
     "summaryLimitBody": "در یک ساعت گذشته چندین خلاصه را دوباره ایجاد کرده‌اید. بعداً دوباره امتحان کنید.",
     "summaryFailedTitle": "خلاصه‌سازی انجام نشد",
+    "summaryProviderQuota": "حساب ارائه‌دهندهٔ هوش مصنوعی خود را شارژ کنید یا سهمیهٔ آن را بررسی کنید.",
+    "summaryProviderRateLimit": "ارائه‌دهندهٔ هوش مصنوعی شما نرخ درخواست‌ها را محدود کرده است. بعداً دوباره تلاش کنید.",
+    "summaryProviderInvalidKey": "کلید API ارائه‌دهندهٔ هوش مصنوعی خود را در تنظیمات به‌روزرسانی کنید.",
     "summaryFailedBody": "هنگام خلاصه‌سازی این گفتگو مشکلی پیش آمد.",
     "noContentToDisplay": "محتوایی برای نمایش نیست",
     "@noContentToDisplay": {
@@ -11783,8 +11774,9 @@
     "deviceOnboardingAskNowTitle": "سؤال خود را بپرسید",
     "deviceOnboardingAskNowSubtitle": "بلند بگویید. Omi گوش می‌دهد.",
     "deviceOnboardingPressAgainHint": "تمام شد؟ برای ارسال دوباره دکمه را فشار دهید.",
-    "trialUpsellTitle": "به {days} روز رایگان ارتقا یافتید",
-    "trialUpsellBody": "{days} روز Omi Pro مهمان ما. قبل از هر پرداختی یادآوری می‌کنیم. هر زمان لغو کنید.",
+    "trialUpsellTitle": "Omi Pro را {days} روز رایگان امتحان کنید",
+    "trialUpsellCardNote": "برای شروع یک کارت اضافه کنید. امروز چیزی پرداخت نمی‌کنید.",
+    "trialUpsellRenewalTerms": "بعد از {days} روز طرح پولی شما با قیمت زیر شروع می‌شود، مگر اینکه قبل از آن لغو کنید. لغو از تنظیمات، سپس طرح و استفاده.",
     "trialUpsellClaim": "دریافت آزمایشی {days} روزه",
     "settingsUpgradeTrialSubtitle": "آزمایش رایگان {days} روزه را شروع کنید",
     "pairingPowerOnTitle": "Omi را روشن کنید",
@@ -12315,7 +12307,6 @@
     "firstMemoryKeepTalking": "به صحبت ادامه دهید…",
     "pairingPickerClosed": "پنجره جفت‌سازی بسته شد.",
     "syncCardNoNewRecordings": "ضبط جدیدی برای همگام‌سازی نیست",
-    "paywallTrialBilledYearlyAt": "پرداخت سالانه: {price}",
     "localAudioKeepRecentConfirmTitle": "فقط ۷ روز اخیر نگه داشته شود؟",
     "pairingSetupFailed": "راه‌اندازی کامل نشد. دستگاه را نزدیک گوشی‌تان نگه دارید و دوباره تلاش کنید.",
     "consentPromiseOpenSource": "Omi متن‌باز است، پس همه می‌توانند ببینند چه کاری انجام می‌دهد.",
@@ -12342,7 +12333,6 @@
     "syncDetailsCouldNotUpload": "بارگذاری نشد",
     "firstMemoryFreeTalkPhone": "فقط صحبت کنید. فعلاً Omi از طریق گوشی‌تان گوش می‌دهد.",
     "consentPromiseEncrypted": "داده‌ها هنگام انتقال و ذخیره‌سازی رمزگذاری می‌شوند.",
-    "paywallTrialYearlyTerms": "{days} روز رایگان، سپس {perMonth}/ماه، با پرداخت سالانه {price}",
     "deviceUploadingQueue": "در حال بارگذاری {duration}",
     "voiceProfileRecordingInProgress": "Omi در حال ضبط گفتگو است. ابتدا آن را تمام کنید و بعد برای آموزش صدایتان به Omi برگردید.",
     "speakerClipStop": "توقف کلیپ",
@@ -12390,5 +12380,32 @@
     "pairingHelpStillTitle": "هنوز وصل نمی‌شود؟",
     "pairingHelpKeepClose": "Omi را درست کنار تلفنتان نگه دارید و بلوتوث را روشن کنید.",
     "pairingHelpRestart": "Omi را خاموش و دوباره روشن کنید، سپس دوباره تلاش کنید.",
-    "pairingHelpOtherDevices": "از دستگاه دیگری استفاده می‌کنید؟ همهٔ دستگاه‌های پشتیبانی‌شده را ببینید"
+    "pairingHelpOtherDevices": "از دستگاه دیگری استفاده می‌کنید؟ همهٔ دستگاه‌های پشتیبانی‌شده را ببینید",
+    "connectAgentChatApps": "برنامه‌های چت",
+    "connectClaudeTitle": "اتصال به Claude",
+    "connectClaudeSubtitle": "حدود یک دقیقه زمان می‌برد. کافی است یک‌بار Omi را در Claude اضافه کنید تا روی گوشی و رایانه‌تان کار کند.",
+    "connectClaudeStepCopy": "پیوند سرور Omi را کپی می‌کنیم",
+    "connectClaudeStepCopyBody": "وقتی Claude باز شود، پیوند در کلیپ‌بورد شماست.",
+    "connectClaudeStepAdd": "آن را در یک اتصال‌دهنده سفارشی جای‌گذاری کنید",
+    "connectClaudeStepAddBody": "Claude با صفحه «افزودن اتصال‌دهنده سفارشی» باز می‌شود. نام آن را Omi بگذارید و پیوند را جای‌گذاری کنید.",
+    "connectClaudeStepApprove": "روی «افزودن» و سپس «اتصال» بزنید و وارد Omi شوید",
+    "connectClaudeStepApproveBody": "از همان حسابی استفاده کنید که اینجا دارید و بعد برگردید. اتصال را خودکار بررسی می‌کنیم.",
+    "connectClaudeOpen": "کپی پیوند و باز کردن Claude",
+    "disconnectClaude": "قطع اتصال Claude",
+    "disconnectClaudeQuestion": "اتصال Claude قطع شود؟",
+    "disconnectClaudeMessage": "Claude دیگر نمی‌تواند به خاطرات، گفتگوها یا وظایف Omi شما دسترسی داشته باشد.",
+    "connectAiPromptTitle": "Omi را به هوش مصنوعی‌ای بیاورید که همین حالا استفاده می‌کنید",
+    "connectAiPromptSubtitle": "یک‌بار متصل شوید و بعد درباره گفتگوها، خاطرات و وظایفتان سؤال کنید.",
+    "connectAiPromptChatGptDetail": "با یک ضربه",
+    "connectAiPromptClaudeDetail": "حدود یک دقیقه",
+    "connectAiPromptNoAiTools": "از ابزارهای هوش مصنوعی استفاده نمی‌کنم",
+    "connectClaudeClientIdHint": "اگر Claude شناسه کلاینت OAuth را خواست، {clientId} را وارد کنید و فیلد رمز کلاینت را خالی بگذارید.",
+    "connectAiPromptSettingsHint": "هر زمان می‌توانید از مسیر تنظیمات › {destination} متصل شوید.",
+    "connectAgentOtherAgentDetail": "Claude Code، Codex، Cursor و موارد دیگر",
+    "connectAiPromptGearHint": "هر زمان می‌توانید ChatGPT، Claude یا ایجنت‌هایتان را در تنظیمات متصل کنید.",
+    "recapNotifyTitle": "خلاصه روزانه‌تان آماده است",
+    "recapNotifyBody": "Omi خلاصه‌ای از روزتان را آماده می‌کند: نکات برجسته، تصمیم‌ها و وظایف. اعلان‌ها را روشن کنید تا هر خلاصه را به‌محض آماده‌شدن دریافت کنید.",
+    "recapNotifyAllow": "روشن کردن اعلان‌ها",
+    "livePreviewLiveTextReason": "ببینید کلمات شما همزمان با صحبت کردن ظاهر می‌شوند.",
+    "paywallTrialFirstChargeOn": "اگر امروز شروع کنید، اولین پرداخت حدود {date}"
 }

@@ -8388,19 +8388,13 @@ class AppLocalizationsBs extends AppLocalizations {
   String get ifYouCancel => 'Ako otkazuješ:';
 
   @override
-  String get cancelConsequenceNoAccess => 'Više nema neograničenog pristupa na kraju vašeg perioda naplate.';
+  String get cancelConsequenceNoAccess => 'Transkripcija u oblaku ograničena je na mjesečne sate besplatnog plana.';
 
   @override
-  String get cancelConsequenceBattery => '7 puta više baterije (obrada na uređaju)';
+  String get cancelConsequenceBattery => 'Nakon besplatnih sati u oblaku možete transkribovati na podržanom telefonu.';
 
   @override
-  String get cancelConsequenceQuality => '30% niža kvaliteta transkribovanja (modeli na uređaju)';
-
-  @override
-  String get cancelConsequenceDelay => 'Kašnjenje od 5-7 sekundi obrade (modeli na uređaju)';
-
-  @override
-  String get cancelConsequenceSpeakers => 'Ne mogu identificirati govornike.';
+  String get cancelConsequenceSpeakers => 'Ne može prepoznati druge ljude po glasu.';
 
   @override
   String get confirmAndCancel => 'Potvrdi i otkaži';
@@ -9295,19 +9289,6 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get deviceTutorial => 'Kako koristiti Omi';
-
-  @override
-  String get deviceOnboardingTranscriptionTitle => 'Govori u svoj Omi';
-
-  @override
-  String get deviceOnboardingTranscriptionSubtitle =>
-      'Izgovori nekoliko riječi i gledaj kako se pojavljuju u stvarnom vremenu';
-
-  @override
-  String get deviceOnboardingGoodJob => 'Odlično!';
-
-  @override
-  String get deviceOnboardingStartSpeaking => 'Počni govoriti…';
 
   @override
   String get deviceOnboardingAskQuestionTitle => 'Postavi Omiju pitanje';
@@ -13865,6 +13846,16 @@ class AppLocalizationsBs extends AppLocalizations {
   String get summaryFailedTitle => 'Sažimanje nije uspjelo';
 
   @override
+  String get summaryProviderQuota => 'Dopunite stanje na računu kod AI pružaoca usluge ili provjerite kvotu.';
+
+  @override
+  String get summaryProviderRateLimit =>
+      'Vaš AI pružalac usluge ograničava učestalost zahtjeva. Pokušajte ponovo kasnije.';
+
+  @override
+  String get summaryProviderInvalidKey => 'Ažurirajte API ključ svog AI pružaoca usluge u postavkama.';
+
+  @override
   String get summaryFailedBody => 'Nešto je pošlo po zlu prilikom sažimanja ovog razgovora.';
 
   @override
@@ -14413,12 +14404,15 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String trialUpsellTitle(int days) {
-    return 'Dobili ste $days dana besplatno';
+    return 'Isprobajte Omi Pro besplatno $days dana';
   }
 
   @override
-  String trialUpsellBody(int days) {
-    return '$days dana Omi Pro na naš račun. Podsjetićemo vas prije naplate. Otkažite bilo kada.';
+  String get trialUpsellCardNote => 'Dodajte karticu da počnete. Danas ne plaćate ništa.';
+
+  @override
+  String trialUpsellRenewalTerms(int days) {
+    return 'Nakon $days dana počinje plaćeni plan po cijeni ispod, osim ako ranije ne otkažete. Otkažite u „Postavke > Plan & Upotreba“.';
   }
 
   @override
@@ -16099,18 +16093,8 @@ class AppLocalizationsBs extends AppLocalizations {
   }
 
   @override
-  String paywallTrialBilledYearlyAt(String price) {
-    return 'Godišnja naplata: $price';
-  }
-
-  @override
   String paywallTrialSavePercent(int percent) {
     return 'Uštedite $percent%';
-  }
-
-  @override
-  String paywallTrialYearlyTerms(int days, String perMonth, String price) {
-    return '$days dana besplatno, zatim $perMonth/mj., godišnja naplata $price';
   }
 
   @override
@@ -16181,4 +16165,95 @@ class AppLocalizationsBs extends AppLocalizations {
 
   @override
   String get pairingHelpOtherDevices => 'Koristite drugi uređaj? Pogledajte sve podržane uređaje';
+
+  @override
+  String get connectAgentChatApps => 'Aplikacije za chat';
+
+  @override
+  String get connectClaudeTitle => 'Poveži Claude';
+
+  @override
+  String get connectClaudeSubtitle =>
+      'Potrebno je oko minutu. Dodaj Omi u Claude jednom i radit će na telefonu i računaru.';
+
+  @override
+  String get connectClaudeStepCopy => 'Kopiramo link Omi servera';
+
+  @override
+  String get connectClaudeStepCopyBody => 'Link će biti u međuspremniku kada se Claude otvori.';
+
+  @override
+  String get connectClaudeStepAdd => 'Zalijepi ga u prilagođeni konektor';
+
+  @override
+  String get connectClaudeStepAddBody =>
+      'Claude otvara obrazac „Dodaj prilagođeni konektor“. Nazovi ga Omi i zalijepi link.';
+
+  @override
+  String get connectClaudeStepApprove => 'Dodirni „Dodaj“, zatim „Poveži“ i prijavi se u Omi';
+
+  @override
+  String get connectClaudeStepApproveBody =>
+      'Koristi isti račun kao ovdje, pa se vrati. Automatski ćemo provjeriti vezu.';
+
+  @override
+  String get connectClaudeOpen => 'Kopiraj link i otvori Claude';
+
+  @override
+  String get disconnectClaude => 'Prekini vezu s Claudeom';
+
+  @override
+  String get disconnectClaudeQuestion => 'Prekinuti vezu s Claudeom?';
+
+  @override
+  String get disconnectClaudeMessage => 'Claude više neće moći čitati tvoja Omi sjećanja, razgovore ni zadatke.';
+
+  @override
+  String get connectAiPromptTitle => 'Poveži Omi s AI-jem koji već koristiš';
+
+  @override
+  String get connectAiPromptSubtitle => 'Poveži jednom, a zatim pitaj o svojim razgovorima, sjećanjima i zadacima.';
+
+  @override
+  String get connectAiPromptChatGptDetail => 'Jedan dodir';
+
+  @override
+  String get connectAiPromptClaudeDetail => 'Oko minutu';
+
+  @override
+  String get connectAiPromptNoAiTools => 'Ne koristim AI alate';
+
+  @override
+  String connectClaudeClientIdHint(String clientId) {
+    return 'Ako Claude zatraži OAuth Client ID, unesi $clientId, a tajnu klijenta ostavi praznom.';
+  }
+
+  @override
+  String connectAiPromptSettingsHint(String destination) {
+    return 'Možeš se povezati bilo kada u Postavkama › $destination.';
+  }
+
+  @override
+  String get connectAgentOtherAgentDetail => 'Claude Code, Codex, Cursor i drugi';
+
+  @override
+  String get connectAiPromptGearHint => 'Poveži ChatGPT, Claude ili svoje agente bilo kada u Postavkama.';
+
+  @override
+  String get recapNotifyTitle => 'Tvoj dnevni pregled je spreman';
+
+  @override
+  String get recapNotifyBody =>
+      'Omi sažima vaš dan: najvažnije trenutke, odluke i zadatke. Uključite obavještenja da biste dobili svaki sažetak čim bude spreman.';
+
+  @override
+  String get recapNotifyAllow => 'Uključi obavještenja';
+
+  @override
+  String get livePreviewLiveTextReason => 'Gledajte kako se vaše riječi pojavljuju dok govorite.';
+
+  @override
+  String paywallTrialFirstChargeOn(String date) {
+    return 'Ako počnete danas, prva naplata oko $date';
+  }
 }

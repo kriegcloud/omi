@@ -8351,19 +8351,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get ifYouCancel => 'यदि आप रद्द करते हैं:';
 
   @override
-  String get cancelConsequenceNoAccess => 'आपके बिलिंग अवधि के अंत में अनलिमिटेड एक्सेस नहीं होगा।';
+  String get cancelConsequenceNoAccess => 'क्लाउड ट्रांसक्रिप्शन मुफ़्त प्लान के मासिक घंटों तक सीमित है।';
 
   @override
-  String get cancelConsequenceBattery => '7 गुना अधिक बैटरी उपयोग (डिवाइस पर प्रोसेसिंग)';
+  String get cancelConsequenceBattery => 'मुफ़्त क्लाउड घंटों के बाद, आप समर्थित फ़ोन पर ट्रांसक्राइब कर सकते हैं।';
 
   @override
-  String get cancelConsequenceQuality => '30% कम ट्रांसक्रिप्शन गुणवत्ता (डिवाइस पर मॉडल)';
-
-  @override
-  String get cancelConsequenceDelay => '5-7 सेकंड प्रोसेसिंग देरी (डिवाइस पर मॉडल)';
-
-  @override
-  String get cancelConsequenceSpeakers => 'वक्ताओं की पहचान नहीं कर सकता।';
+  String get cancelConsequenceSpeakers => 'दूसरे लोगों को आवाज़ से पहचान नहीं सकता।';
 
   @override
   String get confirmAndCancel => 'पुष्टि करें और रद्द करें';
@@ -9256,18 +9250,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get deviceTutorial => 'Omi का उपयोग कैसे करें';
-
-  @override
-  String get deviceOnboardingTranscriptionTitle => 'अपने Omi से बात करें';
-
-  @override
-  String get deviceOnboardingTranscriptionSubtitle => 'कुछ शब्द बोलें और उन्हें रियल-टाइम में दिखते हुए देखें';
-
-  @override
-  String get deviceOnboardingGoodJob => 'बहुत बढ़िया!';
-
-  @override
-  String get deviceOnboardingStartSpeaking => 'बोलना शुरू करें…';
 
   @override
   String get deviceOnboardingAskQuestionTitle => 'Omi से कोई सवाल पूछें';
@@ -13819,6 +13801,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get summaryFailedTitle => 'सारांश नहीं बन सका';
 
   @override
+  String get summaryProviderQuota => 'अपने एआई प्रदाता के खाते में बैलेंस जोड़ें या उसका कोटा देखें।';
+
+  @override
+  String get summaryProviderRateLimit => 'आपका एआई प्रदाता अनुरोधों की दर सीमित कर रहा है। बाद में फिर कोशिश करें।';
+
+  @override
+  String get summaryProviderInvalidKey => 'सेटिंग में अपने एआई प्रदाता की API कुंजी अपडेट करें।';
+
+  @override
   String get summaryFailedBody => 'इस बातचीत का सारांश बनाते समय कुछ गलत हो गया।';
 
   @override
@@ -14370,12 +14361,15 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String trialUpsellTitle(int days) {
-    return 'आपको $days दिन मुफ़्त मिल गए';
+    return 'Omi Pro को $days दिन मुफ़्त आज़माएँ';
   }
 
   @override
-  String trialUpsellBody(int days) {
-    return '$days दिन Omi Pro हमारी तरफ़ से। किसी भी शुल्क से पहले याद दिलाएँगे। कभी भी रद्द करें।';
+  String get trialUpsellCardNote => 'शुरू करने के लिए कार्ड जोड़ें। आज आपको कुछ नहीं देना है।';
+
+  @override
+  String trialUpsellRenewalTerms(int days) {
+    return '$days दिन बाद आपका पेड प्लान नीचे दी गई कीमत पर शुरू होगा, जब तक आप पहले रद्द न करें। सेटिंग्स > योजना और उपयोग में रद्द करें।';
   }
 
   @override
@@ -16057,18 +16051,8 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String paywallTrialBilledYearlyAt(String price) {
-    return 'सालाना $price का बिल';
-  }
-
-  @override
   String paywallTrialSavePercent(int percent) {
     return '$percent% की बचत करें';
-  }
-
-  @override
-  String paywallTrialYearlyTerms(int days, String perMonth, String price) {
-    return '$days दिन मुफ़्त, फिर $perMonth/माह, सालाना $price का बिल';
   }
 
   @override
@@ -16138,4 +16122,95 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pairingHelpOtherDevices => 'दूसरा डिवाइस इस्तेमाल कर रहे हैं? सभी समर्थित डिवाइस देखें';
+
+  @override
+  String get connectAgentChatApps => 'चैट ऐप्स';
+
+  @override
+  String get connectClaudeTitle => 'Claude कनेक्ट करें';
+
+  @override
+  String get connectClaudeSubtitle =>
+      'इसमें लगभग एक मिनट लगता है। Claude में Omi को एक बार जोड़ें, फिर यह आपके फ़ोन और कंप्यूटर पर काम करेगा।';
+
+  @override
+  String get connectClaudeStepCopy => 'हम Omi का सर्वर लिंक कॉपी करते हैं';
+
+  @override
+  String get connectClaudeStepCopyBody => 'Claude खुलने पर लिंक आपके क्लिपबोर्ड पर होगा।';
+
+  @override
+  String get connectClaudeStepAdd => 'इसे कस्टम कनेक्टर में पेस्ट करें';
+
+  @override
+  String get connectClaudeStepAddBody =>
+      'Claude खुलने पर “कस्टम कनेक्टर जोड़ें” फ़ॉर्म दिखेगा। इसका नाम Omi रखें और लिंक पेस्ट करें।';
+
+  @override
+  String get connectClaudeStepApprove => 'जोड़ें, फिर कनेक्ट करें पर टैप करें और Omi में साइन इन करें';
+
+  @override
+  String get connectClaudeStepApproveBody =>
+      'यहां इस्तेमाल होने वाले उसी खाते से साइन इन करें, फिर वापस आएं। हम कनेक्शन अपने आप जांचेंगे।';
+
+  @override
+  String get connectClaudeOpen => 'लिंक कॉपी करें और Claude खोलें';
+
+  @override
+  String get disconnectClaude => 'Claude डिस्कनेक्ट करें';
+
+  @override
+  String get disconnectClaudeQuestion => 'Claude डिस्कनेक्ट करें?';
+
+  @override
+  String get disconnectClaudeMessage => 'Claude अब आपकी Omi यादें, बातचीत या कार्य नहीं पढ़ पाएगा।';
+
+  @override
+  String get connectAiPromptTitle => 'जिस AI का आप पहले से इस्तेमाल करते हैं, उसमें Omi जोड़ें';
+
+  @override
+  String get connectAiPromptSubtitle => 'एक बार कनेक्ट करें, फिर अपनी बातचीत, यादों और कार्यों के बारे में पूछें।';
+
+  @override
+  String get connectAiPromptChatGptDetail => 'एक टैप';
+
+  @override
+  String get connectAiPromptClaudeDetail => 'लगभग एक मिनट';
+
+  @override
+  String get connectAiPromptNoAiTools => 'मैं AI टूल इस्तेमाल नहीं करता/करती';
+
+  @override
+  String connectClaudeClientIdHint(String clientId) {
+    return 'अगर Claude OAuth Client ID मांगे, तो $clientId डालें और client secret खाली छोड़ दें।';
+  }
+
+  @override
+  String connectAiPromptSettingsHint(String destination) {
+    return 'आप कभी भी सेटिंग्स › $destination में कनेक्ट कर सकते हैं।';
+  }
+
+  @override
+  String get connectAgentOtherAgentDetail => 'Claude Code, Codex, Cursor और बहुत कुछ';
+
+  @override
+  String get connectAiPromptGearHint => 'सेटिंग्स में कभी भी ChatGPT, Claude या अपने एजेंट कनेक्ट करें।';
+
+  @override
+  String get recapNotifyTitle => 'आपका दैनिक सारांश तैयार है';
+
+  @override
+  String get recapNotifyBody =>
+      'Omi आपके दिन का सार बताता है: खास बातें, फैसले और काम। हर सारांश तैयार होते ही पाने के लिए नोटिफ़िकेशन चालू करें।';
+
+  @override
+  String get recapNotifyAllow => 'नोटिफ़िकेशन चालू करें';
+
+  @override
+  String get livePreviewLiveTextReason => 'बात करते समय अपने शब्दों को सामने आते देखें।';
+
+  @override
+  String paywallTrialFirstChargeOn(String date) {
+    return 'आज शुरू करने पर, पहला शुल्क लगभग $date को';
+  }
 }

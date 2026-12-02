@@ -22,6 +22,8 @@ A scenario is one JSON object. Times are seconds from ``t0`` (a synthetic UTC in
       "stt": {"provider": "...", "model": "...", "language": "en", "vocabulary": []},   # audio_file only
       "finish": {"at": 38, "fast_finish": true, "provisional_latency": 15,
                  "again_at": [38.4]},                    # optional: more taps of the same Finish button
+      "end": {"at": 10,                                  # optional: the owner's End (POST /v1/conversations with
+              "live_words": {"from": 1, "to": 9, "words": 20}},   # its End time), and the live words it carries
       "account": {"private_cloud_sync_enabled": true,    # optional; false = cloud audio off (live lane)
                   "sync_off_at": 45},                    # optional: the owner turns sync off at this instant
       "seed": [{"kind": "visible", "count": 60}, {"kind": "below_word_minimum", "count": 80}],
@@ -57,15 +59,20 @@ must still pass: a scenario whose unnamed check fails is ``failed``, not ``xfail
   transcript lines with text the conversation shows: a repeated capture shows up as extra lines), ``kind``; ``titled`` and
   ``has_notes`` (the stored row has a non-empty title, overview); ``home_titled`` and ``home_has_notes``
   (the same, in the Home route's row; false when it is not on Home); ``holders`` (how many live
-  conversations hold the label: ``1`` means nothing was duplicated); ``memory_runs`` (how many times the
-  product's memory extraction ran to its end for the conversation, in the summary pass or as its own task)
-  and ``memory_final`` (its last run read the words the conversation holds now); ``summary_owed`` (the row
-  still owes its notes pass, ``v3_process_pending``: the outline's own line already makes ``has_notes`` true
-  when the conversation is grouped, so this is what tells a written summary from a waiting one). Every field
-  must hold for one holder.
+  conversations hold the label: ``0`` means no conversation holds it, ``1`` means nothing was duplicated);
+  ``memory_runs`` (how many times the product's memory extraction ran to its end for the conversation, in the
+  summary pass or as its own task) and ``memory_final`` (its last run read the words the conversation holds now);
+  ``summary_owed`` (the row still owes its notes pass, ``v3_process_pending``: the outline's own line already makes
+  ``has_notes`` true when the conversation is grouped, so this is what tells a written summary from a waiting one).
+  Every other field must hold for one holder.
 - ``no_hidden_with`` (a label): no hidden conversation holds its speech.
 - ``recording`` (a label): ``fast_finish``, the outcome ``fast_finish.run`` returned for it (``written``,
-  ``privacy_blocked``, ...), or ``"none"`` when no pass ran.
+  ``privacy_blocked``, ...), or ``"none"`` when no pass ran. With STT routing on
+  (``OMI_PIPELINE_LAB_STT_ROUTING=product``, ``stt_routing/routing.py``) an ``audio_file`` recording also
+  answers what routing decided for it: ``route`` (``parakeet``, ``multilingual``, ``mixed``), ``route_reason``
+  (``vendor:unsupported_language``, ``gpu_refused:unsupported_language``, ...), ``lid_probes`` (vendor
+  language probes spent on it, an exact count) and ``gpu_refused`` (a GPU worker refuses it). A recording
+  routing did not route answers none of these, so such a check fails.
 - ``finish_response`` (a tap number, 1 = ``finish.at``, 2 = the first ``again_at``, ...): what that tap
   returned. ``outcome`` (``in_progress``: a capture was in progress, the route's in-progress branch;
   ``no_pointer``: ``finish_live_window`` answered; ``not_found``: it answered nothing), ``titled``,
@@ -144,7 +151,9 @@ with ``--stt record-local`` or ``--stt record-vendor``. ``stt`` pins the cassett
 without it the run takes the best recorded cassette of the file (vendor, then local, then synthetic).
 
 Speech text must be synthetic. ``fill`` writes placeholder lines from a fixed word list; a line whose
-text contains ``switching topics`` makes the lab's fake outline start a new conversation there.
+text contains ``switching topics`` makes the lab's fake outline start a new conversation there; one
+containing ``tundra tundra`` starts a ``background`` entry (speech the wearer takes no part in), and
+``hazel hazel`` starts a new conversation (both use only fill words).
 
 The plan (``plan_events``) is what the runner feeds the v3 driver, earliest first:
 
@@ -186,9 +195,13 @@ from typing import Any, Mapping, Optional, Sequence
 DEFAULT_T0 = '2026-03-14T09:00:00+00:00'
 DEFAULT_TAIL_SECONDS = 1800.0
 DEFAULT_ADMISSION_LAG = 5.0
-EVENT_ORDER = ('env', 'capture_start', 'finish', 'seal', 'sync', 'account', 'admission', 'transcript', 'checkpoint')
+EVENT_ORDER = (
+    'env', 'capture_start', 'finish', 'end', 'seal', 'sync', 'account', 'admission', 'transcript', 'checkpoint',
+)  # fmt: skip
 SOURCES = ('omi', 'phone')
 FINISH_ALIAS = '@finish'
+# ``conversation_of``: the conversation the scenario's ``end`` closed (the row that carries its instant).
+END_ALIAS = '@end'
 # A neutral, obviously synthetic vocabulary for ``fill`` lines.
 FILL_WORDS = (
     'lantern', 'harbor', 'maple', 'pebble', 'orchard', 'canvas', 'meadow', 'copper', 'willow', 'saffron',
@@ -200,9 +213,9 @@ AUDIO_SPAN_TOLERANCE = 0.05
 CHECK_FIELDS = (
     'recordings', 'recordings_include', 'visible', 'on_home', 'manual_end', 'hidden_reason', 'min_words', 'kind',
     'titled', 'has_notes', 'home_titled', 'home_has_notes', 'holders', 'speakers', 'max_words', 'lines',
-    'memory_runs', 'memory_final', 'summary_owed',
+    'memory_runs', 'memory_final', 'summary_owed', 'rewrites',
 )  # fmt: skip
-COUNT_FIELDS = ('min_words', 'max_words', 'lines', 'memory_runs')
+COUNT_FIELDS = ('min_words', 'max_words', 'lines', 'memory_runs', 'rewrites')
 # ``speakers`` expect keys: a minimum on a rate, a maximum on a rate or count, and the voice count.
 SPEAKER_MIN = ('attribution', 'owner_precision', 'owner_recall', 'named_accuracy', 'named_coverage')
 SPEAKER_MAX = ('wrong_name', 'owner_words')
@@ -217,7 +230,9 @@ BOOL_FIELDS = (
     'visible', 'on_home', 'manual_end', 'titled', 'has_notes', 'home_titled', 'home_has_notes', 'memory_final',
     'summary_owed',
 )  # fmt: skip
-RECORDING_FIELDS = ('fast_finish',)
+RECORDING_FIELDS = ('fast_finish', 'route', 'route_reason', 'lid_probes', 'gpu_refused')
+ROUTE_FIELDS = ('route', 'route_reason', 'lid_probes', 'gpu_refused')  # what STT routing decided (audio_file only)
+ROUTE_NAMES = ('parakeet', 'multilingual', 'mixed')  # stt_routing/routing.py PARAKEET, MULTILINGUAL, MIXED
 QUEUE_FIELDS = ('created', 'ran', 'retries', 'refused', 'dropped')
 QUEUE_LIMIT_KEYS = ('slots', 'min_backoff', 'max_backoff', 'max_attempts')
 _QUEUE_NAME = re.compile(r'^[a-z][a-z0-9-]{0,62}$')
@@ -280,11 +295,34 @@ class Finish:
     fast_finish: bool = True
     provisional_latency: float = 15.0
     again_at: tuple[float, ...] = ()
+    checkpoint: bool = False
 
     @property
     def taps(self) -> tuple[float, ...]:
         """Every tap, the first one (``at``) first."""
         return (self.at, *self.again_at)
+
+
+@dataclass(frozen=True)
+class End:
+    """The owner's End at ``at``, with ``words`` live words spread over [``words_from``, ``words_to``]."""
+
+    at: float
+    words_from: float = 0.0
+    words_to: float = 0.0
+    words: int = 0
+
+    def live_tail(self, scenario: 'Scenario') -> Optional[dict[str, Any]]:
+        """The request field as the phone sends it (words with epoch times), or None without words."""
+        if not self.words:
+            return None
+        step = (self.words_to - self.words_from) / self.words
+        entries = []
+        for index in range(self.words):
+            start = scenario.at(self.words_from + index * step).timestamp()
+            entries.append([FILL_WORDS[index % len(FILL_WORDS)], round(start, 3), round(start + step * 0.8, 3)])
+        lines = [entries[i : i + 8] for i in range(0, len(entries), 8)]
+        return {'v': 1, 'ended_at': scenario.at(self.at).timestamp(), 'lines': lines}
 
 
 @dataclass(frozen=True)
@@ -407,6 +445,7 @@ class Scenario:
     switches: tuple[Switch, ...] = ()
     llm_failures: tuple[LlmFailure, ...] = ()
     memory_faults: int = 0  # ``faults.memory_extraction``
+    end: Optional[End] = None
 
     @property
     def batch_lane(self) -> bool:
@@ -517,8 +556,8 @@ def fill_lines(
 
 
 def _lines(raw: Any, where: str, audio: tuple[float, float], seed: int) -> tuple[Line, ...]:
-    if not isinstance(raw, list) or not raw:
-        raise ScenarioError(f'{where}: speech must be a non-empty list')
+    if not isinstance(raw, list):
+        raise ScenarioError(f'{where}: speech must be a list')
     lines: list[Line] = []
     for i, item in enumerate(raw):
         here = f'{where}[{i}]'
@@ -684,12 +723,23 @@ def _check(raw: Any, where: str, labels: set[str], has_finish: bool, taps: int =
         raise ScenarioError(f'{where}.outcome: one of {RESPONSE_OUTCOMES}')
     if 'fast_finish' in fields and (not isinstance(fields['fast_finish'], str) or not fields['fast_finish']):
         raise ScenarioError(f'{where}.fast_finish: an outcome name, or "none"')
+    if target_key == 'recording':
+        if 'route' in fields and fields['route'] not in ROUTE_NAMES:
+            raise ScenarioError(f'{where}.route: one of {ROUTE_NAMES}')
+        if 'route_reason' in fields and (not isinstance(fields['route_reason'], str) or not fields['route_reason']):
+            raise ScenarioError(f'{where}.route_reason: a route reason from stt_routing')
+        if 'lid_probes' in fields:
+            fields['lid_probes'] = _count(fields['lid_probes'], f'{where}.lid_probes')
+        if 'gpu_refused' in fields and not isinstance(fields['gpu_refused'], bool):
+            raise ScenarioError(f'{where}.gpu_refused: true or false')
     kwargs: dict[str, Any] = {}
     value = raw[target_key]
     if target_key in ('conversation_of', 'no_hidden_with', 'recording'):
         if value == FINISH_ALIAS and target_key != 'recording':
             if not has_finish:
                 raise ScenarioError(f'{where}: {FINISH_ALIAS} needs a finish')
+        elif value == END_ALIAS and target_key == 'conversation_of':
+            pass  # the conversation the scenario's ``end`` closed; without an ``end`` the check fails when run
         elif value not in labels:
             raise ScenarioError(f'{where}: unknown recording {value!r}')
         kwargs[target_key] = value
@@ -1009,7 +1059,7 @@ def parse_scenario(raw: Any, *, path: Optional[str] = None) -> Scenario:
     _keys(
         raw,
         (
-            'name', 'description', 't0', 'env', 'origins', 'recordings', 'gaps', 'sync', 'finish', 'expect',
+            'name', 'description', 't0', 'env', 'origins', 'recordings', 'gaps', 'sync', 'finish', 'end', 'expect',
             'expected_failure', 'tail_seconds', 'admission_lag', 'stt', 'budget', 'account', 'seed', 'speakers',
             'queues', 'switches', 'llm', 'faults',
         ),
@@ -1062,7 +1112,7 @@ def parse_scenario(raw: Any, *, path: Optional[str] = None) -> Scenario:
         item = raw['finish']
         if not isinstance(item, Mapping):
             raise ScenarioError('finish: expected an object')
-        _keys(item, ('at', 'fast_finish', 'provisional_latency', 'again_at'), 'finish')
+        _keys(item, ('at', 'fast_finish', 'provisional_latency', 'again_at', 'checkpoint'), 'finish')
         first = _number(item.get('at'), 'finish.at')
         again = item.get('again_at') or []
         if not isinstance(again, list):
@@ -1070,8 +1120,12 @@ def parse_scenario(raw: Any, *, path: Optional[str] = None) -> Scenario:
         again_at = tuple(_number(v, f'finish.again_at[{i}]') for i, v in enumerate(again))
         if any(b < a for a, b in zip((first, *again_at), again_at)):
             raise ScenarioError('finish.again_at: each tap at or after the one before it')
+        checkpoint = item.get('checkpoint', False)
+        if not isinstance(checkpoint, bool):
+            raise ScenarioError('finish.checkpoint: expected a boolean')
         finish = Finish(
             at=first,
+            checkpoint=checkpoint,
             fast_finish=bool(item.get('fast_finish', True)),
             provisional_latency=_number(item.get('provisional_latency', 15.0), 'finish.provisional_latency'),
             again_at=again_at,
@@ -1106,6 +1160,26 @@ def parse_scenario(raw: Any, *, path: Optional[str] = None) -> Scenario:
             raise ScenarioError(f'expected_failure.checks: unknown check label in {named}')
         if len(set(named)) == len(checks):
             raise ScenarioError('expected_failure.checks: leave at least one check that must pass')
+    end = None
+    if raw.get('end') is not None:
+        item = raw['end']
+        if not isinstance(item, Mapping):
+            raise ScenarioError('end: expected an object')
+        _keys(item, ('at', 'live_words'), 'end')
+        said = item.get('live_words') or {}
+        if not isinstance(said, Mapping):
+            raise ScenarioError('end.live_words: {"from": seconds, "to": seconds, "words": count}')
+        _keys(said, ('from', 'to', 'words'), 'end.live_words')
+        end = End(at=_number(item.get('at'), 'end.at'))
+        if said:
+            end = End(
+                at=end.at,
+                words_from=_number(said.get('from'), 'end.live_words.from'),
+                words_to=_number(said.get('to'), 'end.live_words.to'),
+                words=_count(said.get('words'), 'end.live_words.words'),
+            )
+            if not end.words_from < end.words_to <= end.at:
+                raise ScenarioError('end.live_words: from before to, and to at or before end.at')
     scenario = Scenario(
         name=name,
         description=str(raw.get('description') or ''),
@@ -1113,6 +1187,7 @@ def parse_scenario(raw: Any, *, path: Optional[str] = None) -> Scenario:
         origins=origins,
         recordings=tuple(recordings),
         finish=finish,
+        end=end,
         checks=checks,
         env=dict(env),
         gaps=gaps,
@@ -1232,6 +1307,8 @@ def plan_events(scenario: Scenario) -> list[ScenarioEvent]:
     if scenario.finish is not None:
         for tap, at in enumerate(scenario.finish.taps, start=1):
             add(at, 'finish', 'finish' if tap == 1 else f'finish#{tap}')
+    if scenario.end is not None:
+        add(scenario.end.at, 'end', 'end')
     if scenario.account.sync_off_at is not None:
         add(scenario.account.sync_off_at, 'account', 'sync_off')
     for index, switch in enumerate(scenario.switches):
