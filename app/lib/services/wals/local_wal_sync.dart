@@ -5,12 +5,14 @@
 // One ledger and one uploader is the contract that makes crash, retry and
 // account-change safe -- producers hand finished files to addExternalWal and
 // never upload, poll or delete audio on their own (CUSTODY.md).
+import 'package:omi/services/telemetry/phone_resource_observations.dart';
 import 'package:omi/services/capture/local_stt_custody.dart';
 import 'dart:async';
 import 'receipt_waiter.dart';
 import 'native_custody_diagnostics.dart';
 import 'ring_custody_diagnostics.dart';
 import 'recording_inventory.dart';
+import 'orphan_dry_run_report.dart';
 import 'live_wal_receipt.dart';
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,7 +38,6 @@ import 'package:omi/services/experiments/wal_source_positions.dart';
 import 'package:omi/services/wals/wal_ring_position.dart';
 import 'wal_index_inventory.dart';
 import 'package:omi/utils/wal_index_worker.dart';
-
 import 'package:disk_space_2/disk_space_2.dart';
 import 'package:flutter/widgets.dart';
 
@@ -1631,6 +1632,7 @@ class LocalWalSyncImpl with WidgetsBindingObserver implements LocalWalSync {
             }
           }
           await file.writeAsBytes(data, flush: true);
+          PhoneWorkCounters.walWritten += data.length;
           wal.fileSha256 =
               digest ?? (wal.liveRingId == null && wal.micSampleStart == null ? null : sha256.convert(data).toString());
           wal.liveFileWriteId = digest == null ? null : writeId;

@@ -9,6 +9,13 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get chunkTimelineSharing => 'Partager les rapports de fiabilité des enregistrements';
+
+  @override
+  String get chunkTimelineSharingDescription =>
+      'Environ toutes les 12 heures, transmettez à l’assistance Omi les horaires précis d’enregistrement des segments, leur état d’envoi et de confirmation ainsi que l’état de l’appareil. Liés à votre compte et conservés 30 jours, les rapports ne contiennent ni audio ni texte des conversations. Un rapport est aussi envoyé à l’ouverture de cet écran, au maximum une fois par minute.';
+
+  @override
   String get sessionExpiredSignInAgain => 'La session a expiré — reconnectez-vous.';
 
   @override
@@ -9262,8 +9269,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get syncCardThrottlePaused => 'Synchronisation brièvement suspendue — elle reprendra automatiquement';
 
   @override
-  String get syncCardBackendBusy =>
-      'Les serveurs Omi sont saturés — vos enregistrements se synchroniseront dès que la capacité sera rétablie';
+  String get syncCardBackendBusy => 'Envois en pause pour le moment';
+
+  @override
+  String get syncCardPausedOnPhone => 'Votre audio est enregistré sur ce téléphone.';
 
   @override
   String get unableToDetermineFirmwareVersion => 'Impossible de déterminer la version actuelle du firmware';
@@ -16753,4 +16762,36 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get firmwareBatteryNeedsCharger =>
       'Placez Omi sur son chargeur pour le mettre à jour. Le niveau de batterie indiqué peut être obsolète.';
+
+  @override
+  String get pairingDeviceStillConnecting => 'Connexion en cours · gardez-le à côté de votre téléphone';
+
+  @override
+  String get pairingDeviceTapToRetry => 'Touchez pour réessayer';
+
+  @override
+  String get pairingStopConnecting => 'Arrêter la connexion';
+
+  @override
+  String pairingNotNearbyCount(int count) {
+    return 'Pas à proximité ($count)';
+  }
+
+  @override
+  String get recapRecordedTitle => 'Enregistré';
+
+  @override
+  String get recapRecordedExplainer => 'Voix enregistrée dans les conversations de ce récapitulatif.';
+
+  @override
+  String get recapScreenTimeTitle => 'Temps d\'écran';
+
+  @override
+  String get recapScreenTimeExplainer => 'D\'Omi pour Mac. Les pauses de plus de 5 minutes ne sont pas comptées.';
+
+  @override
+  String get recapNoMemories => 'Aucun nouveau souvenir dans ce récapitulatif.';
+
+  @override
+  String get recapNoTasks => 'Aucune nouvelle tâche dans ce récapitulatif.';
 }

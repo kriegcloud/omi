@@ -6,6 +6,7 @@
 // device/account switches were the recurring capture-corruption incidents. The
 // ownership reducer lives in capture_coordinator.dart; this controller executes
 // (OWNERSHIP.md).
+import 'package:omi/services/telemetry/phone_resource_observations.dart';
 import 'package:omi/services/capture/capture_speaker_assignment.dart';
 import 'package:omi/models/voice_question_result.dart';
 import 'package:omi/services/capture/live_held_audio_state.dart';
@@ -843,7 +844,7 @@ class CaptureController extends ChangeNotifier
         if (!isPaused) return;
         event = ResumeCaptureRequested(target: target);
       case 'finish':
-        event = FinishRequested(target: target);
+        event = FinishRequested(target: target, tappedAt: DateTime.now());
       default:
         throw ArgumentError.value(action, 'action');
     }
@@ -1103,6 +1104,15 @@ class CaptureController extends ChangeNotifier
       readEnvironment: _readCaptureEnvironment,
       onCommit: (state) {
         if (!_captureControllerDisposed) {
+          PhoneResourceObservations.instance.modeChanged(
+              this,
+              switch (state.phase) {
+                CapturePhase.pendantLive => 'pendant_live',
+                CapturePhase.pendantBatchLive => 'pendant_batch',
+                CapturePhase.phoneLive => 'phone_live',
+                CapturePhase.phoneBatchLive => 'phone_batch',
+                _ => 'idle',
+              });
           _syncCalendarGapTimer();
           _syncReconnectGraceTimer(state);
           _reconcileTranscriptionKeepAlive();
@@ -1159,7 +1169,7 @@ class CaptureController extends ChangeNotifier
       if (liveConversationId == null) {
         await finishCapture();
       } else {
-        await _requestFinish(FinishRequested(liveConversationId: liveConversationId));
+        await _requestFinish(FinishRequested(liveConversationId: liveConversationId, tappedAt: DateTime.now()));
       }
       final request = _lastProcessRequest;
       if (request == null) throw FinishMadeNoRequest();
@@ -3151,6 +3161,7 @@ class CaptureController extends ChangeNotifier
     _stopLimitlessCustomLiveWatch();
     _clearIngressByteObserver();
     _uplinkSilence.cancel();
+    PhoneResourceObservations.instance.modeChanged(this, 'idle');
     _captureControllerDisposed = true;
     _retireConversationClosures(accountChanged: false);
     _reconnectGraceTimer?.cancel();
@@ -3235,7 +3246,7 @@ class CaptureController extends ChangeNotifier
   }
 
   /// Finish the current device conversation.
-  Future<void> finishCapture() => _requestFinish(const FinishRequested());
+  Future<void> finishCapture() => _requestFinish(FinishRequested(tappedAt: DateTime.now()));
 
   Future<void> _requestFinish(FinishRequested event) async {
     final outcome = await _capture.dispatch(event);
@@ -4074,7 +4085,11 @@ class CaptureController extends ChangeNotifier
   }
 
   Future<void> forceProcessingCurrentConversation(
-      {bool manualFinish = false, String? liveConversationId, int? pendantEndPacket}) async {
+      {bool manualFinish = false, String? liveConversationId, int? pendantEndPacket, DateTime? tappedAt}) async {
+    // Every End, whatever the experiments: the instant it was asked for, taken before any wait below (a
+    // finish that came through the coordinator brings its own, from before it queued). It goes with the
+    // request for measurement only (X-Omi-End-Tapped-At); nothing on this phone reads it.
+    final endTappedAt = tappedAt ?? DateTime.now();
     // Reliability experiment end_checkpoint: the End is a barrier in the audio. Wait (bounded) until
     // its closing pendant packet has left this phone, then name the End and its lane so the server
     // finalizes only once that audio is transcribed. It also stamps the End time below.
@@ -4185,6 +4200,7 @@ class CaptureController extends ChangeNotifier
               : processInProgressConversationOutcome(
                   liveConversationId: liveConversationId,
                   endedAt: endedAt,
+                  endTappedAt: endTappedAt,
                   liveTail: liveTail,
                   endId: end?.endId,
                   endLane: endLane,
@@ -4772,7 +4788,7 @@ class CaptureController extends ChangeNotifier
           ClearPhoneRestoreMarkerStage() => _clearPhoneRestoreMarker(),
           RecordingMarkStage() => Future.sync(() => updateRecordingState(stage.state)),
           DeviceStopTelemetryStage() => _deviceStopTelemetryBody(cleanDevice: stage.cleanDevice),
-          ProcessConversationStage() => _processConversationBody(stage.liveConversationId),
+          ProcessConversationStage() => _processConversationBody(stage.liveConversationId, stage.tappedAt),
           SocketClosedStage() => _socketClosedBody(stage.closeCode, stage.generation),
           SocketConnectedStage() => _socketConnectedBody(stage.generation),
           SocketErrorStage() => _socketErrorBody(stage.error),
@@ -4799,8 +4815,8 @@ class CaptureController extends ChangeNotifier
             throw UnsupportedError('Phone capture was retired'),
         };
 
-  Future<void> _processConversationBody(String? liveConversationId) async {
-    await forceProcessingCurrentConversation(liveConversationId: liveConversationId);
+  Future<void> _processConversationBody(String? liveConversationId, DateTime? tappedAt) async {
+    await forceProcessingCurrentConversation(liveConversationId: liveConversationId, tappedAt: tappedAt);
     await _processInFlight;
   }
 }

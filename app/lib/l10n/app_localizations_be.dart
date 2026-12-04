@@ -9,6 +9,13 @@ class AppLocalizationsBe extends AppLocalizations {
   AppLocalizationsBe([String locale = 'be']) : super(locale);
 
   @override
+  String get chunkTimelineSharing => 'Абагульваць справаздачы аб надзейнасці запісу';
+
+  @override
+  String get chunkTimelineSharingDescription =>
+      'Прыкладна кожныя 12 гадзін служба падтрымкі Omi атрымлівае дакладны час запісу фрагментаў, стан запампоўкі і пацвярджэння, а таксама стан прылады. Справаздачы прывязаны да вашага ўліковага запісу, захоўваюцца 30 дзён і не ўтрымліваюць аўдыя або тэксту размоў. Пры адкрыцці гэтага экрана таксама адпраўляецца справаздача, не часцей за раз на хвіліну.';
+
+  @override
   String get sessionExpiredSignInAgain => 'Сеанс скончыўся — увайдзіце зноў.';
 
   @override
@@ -9207,7 +9214,10 @@ class AppLocalizationsBe extends AppLocalizations {
   String get syncCardThrottlePaused => 'Сінхранізацыя ненадоўга прыпынена — яна адновіцца аўтаматычна';
 
   @override
-  String get syncCardBackendBusy => 'Серверы Omi загружаныя — вашы запісы сінхранізуюцца, калі з\'явіцца магчымасць';
+  String get syncCardBackendBusy => 'Запампоўка пакуль прыпынена';
+
+  @override
+  String get syncCardPausedOnPhone => 'Ваша аўдыя захоўваецца на гэтым тэлефоне.';
 
   @override
   String get unableToDetermineFirmwareVersion => 'Не ўдалося вызначыць бягучую версію прашыўкі';
@@ -16648,4 +16658,36 @@ class AppLocalizationsBe extends AppLocalizations {
   @override
   String get firmwareBatteryNeedsCharger =>
       'Пакладзіце Omi на зарадную прыладу для абнаўлення. Паказанне батарэі можа быць неактуальным.';
+
+  @override
+  String get pairingDeviceStillConnecting => 'Усё яшчэ падключаем · трымаеце побач з тэлефонам';
+
+  @override
+  String get pairingDeviceTapToRetry => 'Націсніце, каб паспрабаваць яшчэ раз';
+
+  @override
+  String get pairingStopConnecting => 'Спыніць падключэнне';
+
+  @override
+  String pairingNotNearbyCount(int count) {
+    return 'Не поблизу ($count)';
+  }
+
+  @override
+  String get recapRecordedTitle => 'Запісана';
+
+  @override
+  String get recapRecordedExplainer => 'Маўленне, запісанае ў размовах гэтай зводкі.';
+
+  @override
+  String get recapScreenTimeTitle => 'Экранны час';
+
+  @override
+  String get recapScreenTimeExplainer => 'З Omi для Mac. Паўзы даўжэй за 5 хвілін не ўлічваюцца.';
+
+  @override
+  String get recapNoMemories => 'Няма новых успамінаў у гэтай зводцы.';
+
+  @override
+  String get recapNoTasks => 'Няма новых задач у гэтай зводцы.';
 }

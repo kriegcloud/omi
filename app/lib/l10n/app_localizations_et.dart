@@ -9,6 +9,13 @@ class AppLocalizationsEt extends AppLocalizations {
   AppLocalizationsEt([String locale = 'et']) : super(locale);
 
   @override
+  String get chunkTimelineSharing => 'Jaga salvestamise töökindluse aruandeid';
+
+  @override
+  String get chunkTimelineSharingDescription =>
+      'Jaga umbes iga 12 tunni järel Omi toega lõikude täpseid salvestusaegu, üleslaadimise ja kinnitamise olekut ning seadme seisundit. Aruanded seotakse sinu kontoga, neid säilitatakse 30 päeva ning need ei sisalda heli ega vestluste teksti. Aruanne saadetakse ka selle kuva avamisel, kõige rohkem kord minutis.';
+
+  @override
   String get sessionExpiredSignInAgain => 'Seanss aegus — logige uuesti sisse.';
 
   @override
@@ -9172,7 +9179,10 @@ class AppLocalizationsEt extends AppLocalizations {
   String get syncCardThrottlePaused => 'Sünkroonimine on korraks peatatud — see jätkub automaatselt';
 
   @override
-  String get syncCardBackendBusy => 'Omi serverid on hõivatud — sinu salvestised sünkroonitakse, kui maht vabaneb';
+  String get syncCardBackendBusy => 'Üleslaadimine on praegu peatatud';
+
+  @override
+  String get syncCardPausedOnPhone => 'Sinu heli on selles telefonis salvestatud.';
 
   @override
   String get unableToDetermineFirmwareVersion => 'Praeguse püsivara versiooni ei õnnestunud tuvastada';
@@ -16599,4 +16609,36 @@ class AppLocalizationsEt extends AppLocalizations {
 
   @override
   String get firmwareBatteryNeedsCharger => 'Pane Omi uuendamiseks laadijale. Aku näit võib olla aegunud.';
+
+  @override
+  String get pairingDeviceStillConnecting => 'Endiselt ühendatakse · hoidke see telefoni kõrval';
+
+  @override
+  String get pairingDeviceTapToRetry => 'Uuesti proovimiseks puudutage';
+
+  @override
+  String get pairingStopConnecting => 'Peata ühendamine';
+
+  @override
+  String pairingNotNearbyCount(int count) {
+    return 'Pole lähedal ($count)';
+  }
+
+  @override
+  String get recapRecordedTitle => 'Salvestatud';
+
+  @override
+  String get recapRecordedExplainer => 'Selle kokkuvõtte vestlustes salvestatud kõne.';
+
+  @override
+  String get recapScreenTimeTitle => 'Ekraaniaeg';
+
+  @override
+  String get recapScreenTimeExplainer => 'Pärineb rakendusest Omi for Mac. Üle 5 minuti kestvaid pause ei arvestata.';
+
+  @override
+  String get recapNoMemories => 'Selles kokkuvõttes pole uusi mälestusi.';
+
+  @override
+  String get recapNoTasks => 'Selles kokkuvõttes pole uusi ülesandeid.';
 }
