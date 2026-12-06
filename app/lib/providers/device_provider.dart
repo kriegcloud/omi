@@ -106,6 +106,14 @@ class DeviceProvider extends ChangeNotifier implements IDeviceServiceSubsciption
     return connected ?? paired;
   }
 
+  bool get supportsInteractiveTutorial {
+    final device = capabilityNormalizedDevice;
+    return connectedDevice != null &&
+        device != null &&
+        device.type == DeviceType.omi &&
+        DeviceUtils.isOmiCv1(modelNumber: device.modelNumber, deviceName: device.name);
+  }
+
   DateTime? _deviceSessionStartedAt;
   String? _deviceSessionOperationId;
   final BleDiagnosticsLoader _bleDiagnosticsLoader;
@@ -1219,6 +1227,18 @@ class DeviceProvider extends ChangeNotifier implements IDeviceServiceSubsciption
   void updateConnectingStatus(bool value) {
     isConnecting = value;
     notifyListeners();
+  }
+
+  /// A reconnect the reader asked for (the phone mic sheet's Connect). The saved-pendant reconnect
+  /// has no connecting state of its own, so its attempt shows as [isConnecting] on the header pill
+  /// until it ends, connected or not. Completes when the attempt has ended.
+  Future<void> reconnectSavedDeviceFromUser(String trigger) async {
+    updateConnectingStatus(true);
+    try {
+      await ServiceManager.instance().device.reconnectSavedDevice(trigger);
+    } finally {
+      updateConnectingStatus(false);
+    }
   }
 
   void setIsConnected(bool value) {
