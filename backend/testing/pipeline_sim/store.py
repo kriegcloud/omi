@@ -185,8 +185,8 @@ class SimTransaction:
     def first_pending(self, owner_key: str) -> dict | None:
         return self.store.first_pending(owner_key)
 
-    def pending_page(self, owner_key: str, limit: int) -> list[dict]:
-        return self.store.pending_page(owner_key, limit)
+    def pending_page(self, owner_key: str, limit: int, *, after=None) -> list[dict]:
+        return self.store.pending_page(owner_key, limit, after=after)
 
     def fresh_first_pending(self, owner_key: str) -> dict | None:
         return self._fresh_first(owner_key, ready=False)
@@ -354,7 +354,7 @@ class SimStore:
                 return enqueued_at
         return None
 
-    def aged_ready(self, now: float, limit: int) -> list[dict]:
+    def aged_ready(self, now: float, limit: int, *, after=None) -> list[dict]:
         """Mirrors database.batch_pipeline_store.aged_ready."""
         rows = sorted(
             (row['overflow_due_at'], segment_id, row)
@@ -362,6 +362,7 @@ class SimStore:
             if isinstance((row := self.rows[('jobs', segment_id)]).get('overflow_due_at'), (int, float))
             and (row.get('compute_decision') or {}).get('outcome') == 'unattempted'
             and row['overflow_due_at'] <= now
+            and (after is None or (row['overflow_due_at'], segment_id) > tuple(after))
         )
         return [dict(row) for _, _, row in rows[: max(1, min(limit, AGED_READY_SCAN_LIMIT))]]
 
@@ -476,11 +477,12 @@ class SimStore:
             result.append({field: deepcopy(row[field]) for field in batch_packing.JOB_FIELDS if field in row})
         return result
 
-    def pending_page(self, owner_key: str, limit: int) -> list[dict]:
-        rows = sorted(
+    def pending_page(self, owner_key: str, limit: int, *, after=None) -> list[dict]:
+        keys = (
             (self.rows[('jobs', segment_id)]['capture_at'], segment_id)
             for segment_id in self._pending_by_owner.get(owner_key, ())
         )
+        rows = sorted(key for key in keys if after is None or key > after)
         return [deepcopy(self.rows[('jobs', segment_id)]) for _, segment_id in rows[: max(1, min(limit, 160))]]
 
     def first_pending(self, owner_key: str, *, ready_only: bool = False) -> dict | None:
