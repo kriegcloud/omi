@@ -8,6 +8,7 @@ import (
 	"errors"
 	"math"
 	"slices"
+	"time"
 
 	"github.com/BasedHardware/omi/backend-go/internal/queue"
 )
@@ -50,6 +51,10 @@ type UploadDetails struct {
 	Finish       *Finish
 	// Keys lists the complete upload, including single-request native records.
 	Keys []IdempotencyKey
+	// AcceptBy, when set, is the last instant the admission may commit
+	// (SCA-9064): the store re-reads its clock inside the transaction, after
+	// every write and just before commit, and rolls back with ErrExpired after it.
+	AcceptBy time.Time
 }
 
 // ValidManifest keeps multipart receipts external-only. Staged parts carry
@@ -96,7 +101,7 @@ func (s Intake) AdmitUpload(ctx context.Context, uid string, input []Audio, deta
 			}
 		}
 	}
-	handle := uploadHandle(keys)
+	handle := UploadHandle(keys)
 	receipt := UploadReceipt{Handle: handle}
 	err = s.Queue.Tenant(ctx, uid, func(sc *queue.Scope) error {
 		return sc.Subject(ctx, "session.upload", handle, func() error {
@@ -166,7 +171,8 @@ func (s Intake) stage(ctx context.Context, a queue.Admitting, chunk *Chunk, audi
 	return err
 }
 
-func uploadHandle(keys []IdempotencyKey) string {
+// UploadHandle binds a session receipt to the complete set of decoded chunk keys.
+func UploadHandle(keys []IdempotencyKey) string {
 	keys = slices.Compact(slices.Sorted(slices.Values(keys)))
 	if len(keys) == 1 {
 		return keys[0].UploadID()
