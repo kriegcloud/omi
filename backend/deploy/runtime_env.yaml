@@ -1072,7 +1072,7 @@ environments:
             BATCH_READY_COUNT_CAP_ENABLED:
               value: 'true'
               category: ops_kill
-            BPP_CERT_MODE: {value: shadow, category: rollout}
+            BPP_CERT_MODE: {value: 'off', category: rollout}
             CAPTURE_CLOCK_PREFIX_PROBE_ENABLED:
               value: 'true'
               category: ops_kill
@@ -1517,7 +1517,7 @@ environments:
             BATCH_READY_COUNT_CAP_ENABLED:
               value: 'true'
               category: ops_kill
-            BPP_CERT_MODE: {value: shadow, category: rollout}
+            BPP_CERT_MODE: {value: 'off', category: rollout}
             CAPTURE_CLOCK_PREFIX_PROBE_ENABLED:
               value: 'true'
               category: ops_kill
@@ -1952,7 +1952,7 @@ environments:
             BATCH_READY_COUNT_CAP_ENABLED:
               value: 'true'
               category: ops_kill
-            BPP_CERT_MODE: {value: shadow, category: rollout}
+            BPP_CERT_MODE: {value: 'off', category: rollout}
             CAPTURE_CLOCK_PREFIX_PROBE_ENABLED:
               value: 'true'
               category: ops_kill
@@ -2362,7 +2362,7 @@ environments:
             BATCH_READY_COUNT_CAP_ENABLED:
               value: 'true'
               category: ops_kill
-            BPP_CERT_MODE: {value: shadow, category: rollout}
+            BPP_CERT_MODE: {value: 'off', category: rollout}
             CAPTURE_CLOCK_PREFIX_PROBE_ENABLED:
               value: 'true'
               category: ops_kill
@@ -3007,6 +3007,7 @@ environments:
       env:
         DREAM_ON_DEMAND_ENABLED: {value: 'true', category: rollout}
         LLM_GATEWAY_BACKGROUND_OUTLINE_FLEX: {value: 'on', category: rollout}
+        LLM_GATEWAY_BACKGROUND_SUMMARY_FLEX: {value: 'on', category: rollout}
         LLM_GATEWAY_FLEX_FIRST_LANES: {value: 'omi:auto:memory-l1', category: rollout}
         FIRESTORE_DATABASE_ID:
           value: omi-uc1
@@ -4249,6 +4250,9 @@ environments:
             SCREEN_FRAME_SIGNING_SECRET:
               secret: SCREEN_FRAME_SIGNING_SECRET
               version: latest
+            SUPERWALL_CUSTOM_STORE_API_KEY:
+              secret: SUPERWALL_CUSTOM_STORE_API_KEY
+              version: '1'
             GO_BATCH_SESSION_EDGE_KEY:
               secret: go-batch-session-edge-key
               version: '1'
@@ -4333,7 +4337,7 @@ environments:
             BATCH_READY_COUNT_CAP_ENABLED:
               value: 'true'
               category: ops_kill
-            BPP_CERT_MODE: {value: shadow, category: rollout}
+            BPP_CERT_MODE: {value: 'off', category: rollout}
             CAPTURE_CLOCK_PREFIX_PROBE_ENABLED:
               value: 'true'
               category: ops_kill
@@ -4640,6 +4644,12 @@ environments:
             BATCH_PIPELINE_PROJECTION_PAGINATION_ENABLED: {value: 'true', category: rollout}
             BATCH_PIPELINE_ASYNC_PROJECTION_ENABLED: {value: 'true', category: rollout}
             BATCH_PIPELINE_RECOVERY_MODE: {value: 'off', category: rollout}
+            SUPERWALL_FIRST_REPORT_TASKS_QUEUE:
+              value: superwall-first-report
+              category: reliability
+            SUPERWALL_FIRST_REPORT_HANDLER_URL:
+              value: https://backend-integration-hhibjajaja-uc.a.run.app/v2/internal/superwall/first-report
+              category: reliability
             SYNC_BRIDGE_CUSTODY_KEEPS_SOURCE_OWNERS: {value: '144988748e30,4fc1c81dec47,51208b2f9f14,60042b92f4ef,6f7448c43997,a51c48f2a8f8,acc2a439380c,16b95f63cedb,3c4a97b36c31,955b3cdff427,709b41fce377,6c08ff7f6140,2126f5f577bd,3246b680ba8d,a4e883cb3050,8de2435db591,ab580d653483,f0778454fe1b,5d200d37ca9b,b14391e8ceee,be45ebc2bdeb,6169c1425a5f,2b2c9d31b04e,4d2428fab5ff,657d4fbd775f',
               category: rollout}
             GO_BATCH_WORKERD_URL:
@@ -4661,6 +4671,7 @@ environments:
               value: bc63e993453db16f561636213492641441614cc3334787ceca1c2d2bad530cda
               category: service_auth
             OMI_OUTLINE_CACHE_PREFIX: {value: 'on', category: rollout}
+            OMI_V3_OUTLINE_POLICY: {value: key_np, category: rollout}
             LLM_GATEWAY_BACKGROUND_OUTLINE_FLEX: {value: 'on', category: rollout}
             FIRESTORE_DATABASE_ID:
               value: omi-uc1
@@ -5070,7 +5081,7 @@ environments:
             BATCH_READY_COUNT_CAP_ENABLED:
               value: 'true'
               category: ops_kill
-            BPP_CERT_MODE: {value: shadow, category: rollout}
+            BPP_CERT_MODE: {value: 'off', category: rollout}
             CAPTURE_CLOCK_PREFIX_PROBE_ENABLED:
               value: 'true'
               category: ops_kill
@@ -5390,6 +5401,7 @@ environments:
               value: bc63e993453db16f561636213492641441614cc3334787ceca1c2d2bad530cda
               category: service_auth
             OMI_OUTLINE_CACHE_PREFIX: {value: 'on', category: rollout}
+            OMI_V3_OUTLINE_POLICY: {value: key_np, category: rollout}
             LLM_GATEWAY_BACKGROUND_OUTLINE_FLEX: {value: 'on', category: rollout}
             FIRESTORE_DATABASE_ID:
               value: omi-uc1
@@ -5804,7 +5816,7 @@ environments:
             BATCH_READY_COUNT_CAP_ENABLED:
               value: 'true'
               category: ops_kill
-            BPP_CERT_MODE: {value: shadow, category: rollout}
+            BPP_CERT_MODE: {value: 'off', category: rollout}
             CAPTURE_CLOCK_PREFIX_PROBE_ENABLED:
               value: 'true'
               category: ops_kill
@@ -6445,6 +6457,9 @@ environments:
             MEMORY_V3_CURSOR_SECRET:
               secret: MEMORY_V3_CURSOR_SECRET
               version: latest
+            SUPERWALL_CUSTOM_STORE_API_KEY:
+              secret: SUPERWALL_CUSTOM_STORE_API_KEY
+              version: '1'
             GO_BATCH_SESSION_EDGE_KEY:
               secret: go-batch-session-edge-key
               version: '1'
@@ -6493,7 +6508,7 @@ environments:
             BATCH_READY_COUNT_CAP_ENABLED:
               value: 'true'
               category: ops_kill
-            BPP_CERT_MODE: {value: shadow, category: rollout}
+            BPP_CERT_MODE: {value: 'off', category: rollout}
             CAPTURE_CLOCK_PREFIX_PROBE_ENABLED:
               value: 'true'
               category: ops_kill
@@ -6736,6 +6751,12 @@ environments:
             BATCH_PIPELINE_PROJECTION_PAGINATION_ENABLED: {value: 'true', category: rollout}
             BATCH_PIPELINE_ASYNC_PROJECTION_ENABLED: {value: 'true', category: rollout}
             BATCH_PIPELINE_RECOVERY_MODE: {value: 'on', category: rollout}
+            SUPERWALL_FIRST_REPORT_TASKS_QUEUE:
+              value: superwall-first-report
+              category: reliability
+            SUPERWALL_FIRST_REPORT_HANDLER_URL:
+              value: https://backend-integration-hhibjajaja-uc.a.run.app/v2/internal/superwall/first-report
+              category: reliability
             SYNC_BRIDGE_CUSTODY_KEEPS_SOURCE_OWNERS: {value: '144988748e30,4fc1c81dec47,51208b2f9f14,60042b92f4ef,6f7448c43997,a51c48f2a8f8,acc2a439380c,16b95f63cedb,3c4a97b36c31,955b3cdff427,709b41fce377,6c08ff7f6140,2126f5f577bd,3246b680ba8d,a4e883cb3050,8de2435db591,ab580d653483,f0778454fe1b,5d200d37ca9b,b14391e8ceee,be45ebc2bdeb,6169c1425a5f,2b2c9d31b04e,4d2428fab5ff,657d4fbd775f',
               category: rollout}
             ENRICHMENT_STUCK_DEFER_PROGRESSIVE_BACKOFF: {value: 'false', category: rollout}
@@ -6760,6 +6781,7 @@ environments:
               value: bc63e993453db16f561636213492641441614cc3334787ceca1c2d2bad530cda
               category: service_auth
             OMI_OUTLINE_CACHE_PREFIX: {value: 'on', category: rollout}
+            OMI_V3_OUTLINE_POLICY: {value: key_np, category: rollout}
             LLM_GATEWAY_BACKGROUND_OUTLINE_FLEX: {value: 'on', category: rollout}
             FIRESTORE_DATABASE_ID:
               value: omi-uc1
@@ -7068,6 +7090,10 @@ environments:
             SYNC_ASSIGNMENT_CONTENTION_RETRY_ENABLED: {value: 'true', category: rollout}
             BATCH_PIPELINE_TWO_RECOGNIZER_EMPTY_CLOSE_ENABLED: {value: 'true', category: rollout}
             BATCH_PIPELINE_LANGUAGE_GUARDED_EMPTY_CLOSE_ENABLED: {value: 'true', category: rollout}
+            BATCH_PIPELINE_PARKED_EMPTY_ASR_RECOVERY_ENABLED: {value: 'true', category: rollout}
+            BATCH_PIPELINE_PARKED_EMPTY_ASR_RECOVERY_OWNERS: {value: '*', category: rollout}
+            BATCH_PIPELINE_PARKED_EMPTY_ASR_RECOVERY_UNITS: {value: '', category: rollout}
+            BATCH_PIPELINE_PARKED_EMPTY_ASR_RECOVERY_MAX_PER_HOUR: {value: '50', category: rollout}
             CONVERSATIONS_V3:
               value: 'on'
               category: ops_kill

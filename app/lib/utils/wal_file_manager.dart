@@ -20,6 +20,7 @@ import 'package:omi/services/wals/wal_sqlite_store.dart';
 import 'package:omi/services/experiments/wal_sqlite_store_gate.dart';
 import 'package:omi/utils/logger.dart';
 import 'package:omi/utils/off_ui_isolate.dart';
+import 'package:omi/utils/persistent_isolate.dart';
 import 'package:omi/utils/wal_index_journal.dart';
 import 'package:omi/utils/wal_index_worker.dart';
 import 'package:omi/utils/wal_index_row.dart';
@@ -94,6 +95,7 @@ class WalFileManager {
     _sqliteLastLoadGeneration = null;
     _dropMirror();
     _invalidateIndex();
+    unawaited(_sqliteWorker.dispose());
   }
 
   // Custody and receipt projections of the SQLite rows. Seeded from one read,
@@ -114,8 +116,15 @@ class WalFileManager {
     _mirrorGeneration = null;
   }
 
-  static Future<T> _sqliteIsolate<T>(T Function() work, String debugName) =>
-      offUiIsolate(work, size: 1, threshold: 0, debugName: debugName);
+  // One long-lived isolate runs every SQLite job in order. Spawning an
+  // isolate per job (Isolate.run) cost 422x the SQLite work itself and a
+  // third of all locked-screen CPU on a phone with ~7,000 WALs.
+  static final _sqliteWorker = PersistentIsolate('wal_sqlite');
+  @visibleForTesting
+  static PersistentIsolate get sqliteWorkerForTesting => _sqliteWorker;
+
+  // [debugName] names the job for callers; the worker isolate has one name.
+  static Future<T> _sqliteIsolate<T>(T Function() work, String debugName) => _sqliteWorker.run(work);
 
   static Future<bool> _projectFromWorkerLocked() async {
     final worker = _projectionSource;
@@ -604,6 +613,34 @@ class WalFileManager {
     if (custody != null) _custody = (revision: revision, index: custody);
     _retirementBindings[_sqlitePath!] = mirror.bindingsSnapshot();
   }
+
+  /// Select by confirmation time off the UI isolate. A second engine can
+  /// invalidate the result while the caller yields between unlink batches.
+  static Future<({int generation, List<Map<String, dynamic>> rows})> retainedCopies(int cutoff) async {
+    final path = _sqlitePath!;
+    return _sqliteIsolate(
+        () => withWalSqliteStore(
+            path,
+            (store) => store.snapshot(() {
+                  if (!store.authoritative) throw WalSqliteNotAuthoritative();
+                  return (generation: store.generation, rows: store.retainedCopies(cutoff));
+                })),
+        'wal_retention_candidates');
+  }
+
+  /// Hold the same cross-engine lock as every ledger writer from the last
+  /// generation check through the synchronous, bounded file unlinks.
+  static Future<bool> withRetentionFence(int generation, void Function() unlink) => _withIndex(() async {
+        final path = _sqlitePath;
+        if (path == null ||
+            !await _sqliteIsolate(
+                () => withWalSqliteStore(path, (store) => store.authoritative && store.generation == generation),
+                'wal_retention_fence')) {
+          return false;
+        }
+        unlink();
+        return true;
+      });
 
   /// Commits one ledger delta to wal_index.sqlite in a single synchronous=FULL
   /// transaction, off the UI isolate. [previous] is this ledger's last commit;
