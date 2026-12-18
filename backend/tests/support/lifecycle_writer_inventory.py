@@ -526,7 +526,17 @@ FIELD_SITES = {
             ),
         ),
     ],
+    'utils/conversations/historical_batch.py': [
+        ('stamp_batch', 'summary_due_at', 'None', ('processing_tier', 'summary_due_at', 'terminal_no_derived_effects')),
+        (
+            'stamp_batch',
+            'summary_first_pending_at',
+            'None',
+            ('summary_blocked_reason', 'summary_first_pending_at', 'summary_title_provenance'),
+        ),
+    ],
     'utils/conversations/v3/service.py': [
+        ('_plan_projection.build', 'status', "'completed'", ('status', 'tile_state')),
         ('_plan_projection.build', 'status', "'in_progress'", ('status',)),
         ('_plan_projection.build', 'status', "prior['status']", ('status',)),
         # Unmatched native Finish tiles stay addressable with their stale work settled.
@@ -1044,6 +1054,12 @@ FIELD_SITES = {
             'state',
             "'quarantined'",
             ('empty_asr_unparked_at', 'held_deadline_at', 'recovery_state', 'state'),
+        ),
+        (
+            'RecoveryStore.unpark_language.commit',
+            'state',
+            "'quarantined'",
+            ('held_deadline_at', 'language_unparked_at', 'recovery_state', 'state'),
         ),
         ('SilenceDispositionStore.complete_silence.commit', 'state', "'completed'", ('completed_at', 'state')),
         (
@@ -3699,6 +3715,7 @@ FIELD_SITES = {
         ('_process_conversation_steps', 'status', 'ConversationStatus.completed', ('status',)),
         ('_process_conversation_steps', 'status', 'ConversationStatus.completed', ('status',)),
         ('_process_conversation_steps', 'status', 'ConversationStatus.completed', ('status',)),
+        ('_scoped_processing_steps', 'status', 'ConversationStatus.failed', ('status',)),
         ('_store_budget_waiting', 'status', 'ConversationStatus.completed', ('status',)),
         ('_store_deferred_conversation', 'status', 'ConversationStatus.completed', ('status',)),
         ('_store_deferred_conversation', 'status', 'ConversationStatus.processing', ('status',)),
@@ -4541,6 +4558,54 @@ FIELD_SITES = {
     'utils/processing_backlog.py': [
         ('allowance_increased.limit', 'status', "'active'", ('current_period_end', 'status'))
     ],
+    # Shopify prepaid grant (SCA-9589): grant-document and subscription_promo status, webhook replies and the
+    # claim response. None writes a conversation lifecycle.
+    'database/shopify_prepaid_grants.py': [
+        (
+            'claim_grant._claim',
+            'status',
+            "'active'",
+            ('expires_at', 'granted_at', 'plan', 'shopify_grant_id', 'shopify_order_id', 'source', 'status'),
+        ),
+        (
+            'claim_grant._claim',
+            'status',
+            'grant_config.STATUS_CLAIMED',
+            ('claim_method', 'claimed_at', 'claimed_by_uid', 'ends_at', 'status'),
+        ),
+        (
+            'revoke_grant._revoke',
+            'status',
+            'grant_config.STATUS_REVOKED',
+            ('revoked_at', 'revoked_by_refund', 'status'),
+        ),
+    ],
+    'utils/shopify_prepaid_grants.py': [
+        ('_result', 'status', "'claimed'", ('ends_at', 'months', 'plan', 'status')),
+        ('process_orders_paid', 'status', "'disabled'", ('status',)),
+        ('process_orders_paid', 'status', "'ignored'", ('status',)),
+        ('process_orders_paid', 'status', "'recorded'", ('grants', 'status')),
+        (
+            'process_orders_paid',
+            'status',
+            'grant_config.STATUS_UNCLAIMED',
+            (
+                'claim_token_hash',
+                'created_at',
+                'days',
+                'email_hash',
+                'mode',
+                'order_id',
+                'order_name',
+                'plan',
+                'shadow',
+                'sku',
+                'status',
+            ),
+        ),
+        ('process_orders_refunded', 'status', "'disabled'", ('status',)),
+        ('process_orders_refunded', 'status', "'revoked' if revoked else 'ignored'", ('grants', 'status')),
+    ],
     'utils/prepaid_code_redemption.py': [('_result', 'status', "'redeemed'", ('ends_at', 'months', 'plan', 'status'))],
     'utils/promotion_redemption.py': [
         (
@@ -4931,6 +4996,10 @@ KNOWN_TERMINAL_WRITERS = {
         ('utils/conversations/process_conversation.py', '_store_budget_waiting'): 'unclassified',
         ('utils/conversations/process_conversation.py', '_store_deferred_conversation'): 'owner',
         ('utils/conversations/process_conversation.py', '_process_conversation_steps'): 'unclassified',
+        (
+            'utils/conversations/process_conversation.py',
+            '_scoped_processing_steps',
+        ): 'known_extra_writer: summary_cap_in_memory',
         ('scripts/staging/replay.py', 'StagingFirestoreSeeder.seed_capture'): 'unclassified',
         ('utils/dream_canary.py', 'seed'): 'unclassified',
         ('utils/imports/limitless.py', 'process_limitless_import'): 'unclassified',
