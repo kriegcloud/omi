@@ -2,8 +2,8 @@
 
 One pass over ``config.batch_census.ENTRIES``: each stock costs one non-retrying
 ``count()`` aggregation, except for the three approved large stocks, which use
-four bounded ranges in one read-only snapshot. Each clocked stock has at most
-one oldest-row projection read of that clock field. No document content,
+stock-specific bounded ranges in one read-only snapshot. Each clocked stock
+has at most one oldest-row projection read of that clock field. No document content,
 transcript, audio reference, uid or email is read: the oldest read selects only
 the clock path.
 
@@ -27,6 +27,7 @@ from typing import Any
 
 from google.api_core.retry import Retry
 from google.cloud.firestore_v1 import FieldFilter
+from google.cloud.firestore_v1.query_profile import ExplainOptions
 
 from config.batch_census import (
     AGE_THRESHOLDS_DAYS,
@@ -43,8 +44,21 @@ DEFAULT_RPC_TIMEOUT_SECONDS = 60.0
 MAX_RPC_TIMEOUT_SECONDS = 300.0
 MAX_WORKERS = 4
 PARTITIONED_COUNT_STOCKS = frozenset({'batch:ready_runnable', 'batch:committed', 'batch_projection:completed'})
-COUNT_PARTITION_RANGES = ((None, '4'), ('4', '8'), ('8', 'c'), ('c', None))
-COUNT_PARTITION_CAP = len(COUNT_PARTITION_RANGES)
+# The scheduled evidence shows repeated timeouts in old ranges 1 and 2 for
+# committed/completed, and old ranges 2, 3, and 4 for ready_runnable. Split only
+# those observed intervals. Every range remains disjoint and exhaustive, and
+# all ranges for one stock still share a single read-only transaction.
+COUNT_PARTITION_RANGES_BY_KEY = {
+    'batch:committed': ((None, '2'), ('2', '4'), ('4', '6'), ('6', '8'), ('8', 'c'), ('c', None)),
+    'batch:ready_runnable': ((None, '4'), ('4', '6'), ('6', '8'), ('8', 'a'), ('a', 'c'), ('c', 'e'), ('e', None)),
+    'batch_projection:completed': ((None, '2'), ('2', '4'), ('4', '6'), ('6', '8'), ('8', 'c'), ('c', None)),
+}
+COUNT_PARTITION_CAP = max(map(len, COUNT_PARTITION_RANGES_BY_KEY.values()))
+# Query Explain is enabled on the existing aggregate RPC for the two remaining
+# failing stocks. Analyze returns the same count together with server execution
+# stats, so this does not add a count request or change the per-stock budget.
+COUNT_EXPLAIN_STOCKS = frozenset({'batch:committed', 'batch_projection:completed'})
+MAX_EXPLAIN_COUNTER_DECIMAL_DIGITS = 20
 PARTITIONED_COUNT_TIMEOUT_SECONDS = 20.0
 PARTITIONED_TRANSACTION_TIMEOUT_SECONDS = 5.0
 _NO_COUNT_RETRY = Retry(predicate=lambda _error: False)
@@ -200,13 +214,63 @@ def _log_snapshot_transaction(*, key: str, phase: str, outcome: str, started: fl
     )
 
 
+def _safe_explain_count(value: object) -> int:
+    """Accept only bounded nonnegative counters from Firestore's changing debug map."""
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        return value
+    if isinstance(value, str):
+        if len(value) <= MAX_EXPLAIN_COUNTER_DECIMAL_DIGITS and value.isascii() and value.isdecimal():
+            return int(value)
+    return -1
+
+
+def _log_query_explain(*, key: str, ordinal: int, result: Any) -> None:
+    """Log a small allowlist of content-free execution counters from Query Explain."""
+    try:
+        explain = result.get_explain_metrics()
+        indexes_used = explain.plan_summary.indexes_used
+        stats = explain.execution_stats
+        debug_stats = stats.debug_stats
+        if not isinstance(debug_stats, dict):
+            debug_stats = {}
+        index_entries_scanned = debug_stats.get('index_entries_scanned', debug_stats.get('indexes_entries_scanned'))
+        duration = stats.execution_duration
+        execution_ms = max(0, int(duration.total_seconds() * 1000))
+        index_count = len(indexes_used) if isinstance(indexes_used, (list, tuple)) else -1
+        read_operations = _safe_explain_count(stats.read_operations)
+    except Exception as error:
+        # Explain is supplemental. A missing or changed metrics shape must not
+        # discard an otherwise successful exact count.
+        logger.info(
+            'event=batch_census_query_explain outcome=unavailable key=%s range_ordinal=%d exception_type=%s',
+            key,
+            ordinal,
+            type(error).__name__,
+        )
+        return
+    logger.info(
+        'event=batch_census_query_explain outcome=ok key=%s range_ordinal=%d indexes_used=%d '
+        'index_entries_scanned=%d documents_scanned=%d read_operations=%d execution_ms=%d',
+        key,
+        ordinal,
+        index_count,
+        _safe_explain_count(index_entries_scanned),
+        _safe_explain_count(debug_stats.get('documents_scanned')),
+        read_operations,
+        execution_ms,
+    )
+
+
 def _partitioned_count(client: Any, collection: Any, query: Any, *, key: str, timeout: float) -> int:
     """Count the approved large stocks in fixed, exhaustive ID ranges.
 
     One read-only transaction pins every range to the same Firestore snapshot.
-    Each aggregation disables retries, so one stock can issue at most the four
-    declared count requests, including transport failures.
+    Each aggregation disables retries, so one stock can issue at most the
+    number of count requests declared for its ranges, including transport failures.
     """
+
+    ranges = COUNT_PARTITION_RANGES_BY_KEY[key]
+    partition_cap = len(ranges)
 
     transaction = client.transaction(max_attempts=1, read_only=True)
     database = client._database_string
@@ -224,7 +288,7 @@ def _partitioned_count(client: Any, collection: Any, query: Any, *, key: str, ti
         _log_snapshot_transaction(
             key=key, phase='begin', outcome='error', started=begin_started, status=_safe_partition_status(error)
         )
-        for ordinal in range(1, COUNT_PARTITION_CAP + 1):
+        for ordinal in range(1, partition_cap + 1):
             _log_partition(
                 key=key,
                 ordinal=ordinal,
@@ -239,7 +303,7 @@ def _partitioned_count(client: Any, collection: Any, query: Any, *, key: str, ti
     try:
         units = 0
         partition_timeout = min(timeout, PARTITIONED_COUNT_TIMEOUT_SECONDS)
-        for ordinal, (lower, upper) in enumerate(COUNT_PARTITION_RANGES, start=1):
+        for ordinal, (lower, upper) in enumerate(ranges, start=1):
             partition = query
             if lower is not None:
                 partition = partition.where(filter=FieldFilter('__name__', '>=', collection.document(lower)))
@@ -247,11 +311,17 @@ def _partitioned_count(client: Any, collection: Any, query: Any, *, key: str, ti
                 partition = partition.where(filter=FieldFilter('__name__', '<', collection.document(upper)))
             range_started = time.monotonic()
             try:
-                result = partition.count().get(
-                    transaction=transaction,
-                    retry=_NO_COUNT_RETRY,
-                    timeout=partition_timeout,
-                )
+                aggregation = partition.count()
+                count_options = {
+                    'transaction': transaction,
+                    'retry': _NO_COUNT_RETRY,
+                    'timeout': partition_timeout,
+                }
+                if key in COUNT_EXPLAIN_STOCKS:
+                    count_options['explain_options'] = ExplainOptions(analyze=True)
+                result = aggregation.get(**count_options)
+                if key in COUNT_EXPLAIN_STOCKS:
+                    _log_query_explain(key=key, ordinal=ordinal, result=result)
                 units += int(result[0][0].value)
             except BaseException as error:
                 _log_partition(
@@ -262,7 +332,7 @@ def _partitioned_count(client: Any, collection: Any, query: Any, *, key: str, ti
                     attempted=True,
                     status=_safe_partition_status(error),
                 )
-                for skipped_ordinal in range(ordinal + 1, COUNT_PARTITION_CAP + 1):
+                for skipped_ordinal in range(ordinal + 1, partition_cap + 1):
                     _log_partition(
                         key=key,
                         ordinal=skipped_ordinal,

@@ -1,4 +1,9 @@
-import { startTranscription, type TranscriptionHandle } from '../lib/transcriptionClient'
+import {
+  LISTEN_CLOSED_ERROR,
+  LISTEN_TRANSPORT_ERROR,
+  startTranscription,
+  type TranscriptionHandle
+} from '../lib/transcriptionClient'
 import { isConversationBoundary, onFinalizeRequest } from '../lib/liveConversation'
 import { transcriptWordCount } from '../lib/retentionRules'
 import { isInjectedLineId } from '../lib/voice/injectedTranscript'
@@ -295,6 +300,8 @@ export function startLiveMicSession(): LiveMicController {
   const connect = (): void => {
     // A newer connect (e.g. the call-capture toggle flipped mid-handshake)
     // supersedes this one: its callbacks go quiet and its handle is stopped.
+    // Deduplicate transport error and close within this connection generation.
+    let retryPending = false
     const gen = ++connectGen
     const stale = (): boolean => cancelled || gen !== connectGen
     currentSource = callRejected ? 'mic' : liveSourceFor(getPreferences())
@@ -349,13 +356,8 @@ export function startLiveMicSession(): LiveMicController {
         },
         onError: (e) => {
           if (stale()) return
-          try {
-            handle?.stop()
-          } catch {
-            /* ignore */
-          }
-          handle = null
-          if (currentSource === 'call' && isCallSourceRejection((e as Error).message)) {
+          const refused = currentSource === 'call' && isCallSourceRejection((e as Error).message)
+          if (refused) {
             callRejected = true
             console.warn(
               '[live-mic] two-channel call capture refused by the backend; staying on mic'
@@ -363,6 +365,28 @@ export function startLiveMicSession(): LiveMicController {
             callRefusedReported = true
             reportCallAudio(callRefusedId, 'unavailable', CALL_REFUSED_DETAIL)
           }
+          const stopHandle = (): void => {
+            try {
+              handle?.stop()
+            } catch {
+              /* ignore */
+            }
+            handle = null
+          }
+          // WIN-AUDIO-002: a retryable close of a live socket reopens the SAME
+          // session in place, so the capture graph keeps feeding and the main
+          // process buffers that PCM across the backoff. Anything else (a source
+          // failure, a startup failure) restarts the lane as before.
+          // A transport error includes a reopen whose handshake failed: retry it in
+          // place too, so the buffered PCM survives a longer outage.
+          if (retryPending && isRetryableDropError((e as Error).message, (e as Error).name)) return
+          const reopenInPlace =
+            !refused &&
+            ((e as Error).name === LISTEN_CLOSED_ERROR ||
+              (e as Error).name === LISTEN_TRANSPORT_ERROR) &&
+            handle !== null &&
+            isRetryableDropError((e as Error).message, (e as Error).name)
+          if (!reopenInPlace) stopHandle()
           if (!isRetryableDropError((e as Error).message, (e as Error).name)) {
             // Quota/entitlement/sign-in error — reconnecting can't help. Surface it
             // now (no rescue: a quota-blocked account can't create conversations).
@@ -383,19 +407,29 @@ export function startLiveMicSession(): LiveMicController {
             // 429 handshake rejection backs off from a longer floor (don't hammer a
             // server that just rate-limited us); jitter decorrelates lanes in a storm.
             reconnectAttempt++
+            retryPending = true
             setControllerHealth(controllerId, 'connecting')
             const rateLimited = isRateLimitedDropError((e as Error).message)
             captureLiveStore.setStatus('connecting')
+            const reopen = reopenInPlace ? handle : null
             timers.push(
               setTimeout(
                 () => {
-                  if (!stale()) connect()
+                  retryPending = false
+                  if (stale()) return
+                  // A handle replaced meanwhile (finalize) already has its own socket.
+                  if (reopen) {
+                    if (reopen === handle) reopen.reconnect()
+                    return
+                  }
+                  connect()
                 },
                 reconnectDelayJitteredMs(reconnectAttempt, { rateLimited })
               )
             )
           } else {
             // Exhausted — rescue the recording via from-segments, then surface the error.
+            stopHandle()
             rescue()
             setControllerHealth(controllerId, 'failed')
             captureLiveStore.setStatus('error', (e as Error).message)

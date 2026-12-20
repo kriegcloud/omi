@@ -77,6 +77,8 @@ import { clearAttachments } from '../lib/chatAttachments'
 
 let persisted: ChatMessage[][] = []
 let eventCb: ((e: MainChatEvent) => void) | null = null
+let sendStarted: Promise<void>
+let signalSend: () => void
 let sendArgs: MainChatSendArgs | null = null
 let sendResolve: ((r: MainChatResult) => void) | null = null
 const cancelSpy = vi.fn(async () => true)
@@ -86,6 +88,9 @@ beforeEach(() => {
   persisted = []
   eventCb = null
   sendArgs = null
+  sendStarted = new Promise<void>((resolve) => {
+    signalSend = resolve
+  })
   sendResolve = null
   clearAttachments()
   ;(window as unknown as { omi: unknown }).omi = {
@@ -104,6 +109,7 @@ beforeEach(() => {
     },
     mainChatSend: (args: MainChatSendArgs) => {
       sendArgs = args
+      signalSend()
       return new Promise<MainChatResult>((res) => (sendResolve = res))
     },
     mainChatCancel: cancelSpy
@@ -123,11 +129,6 @@ async function mountPiMono(): Promise<
     await flush()
   })
   return result
-}
-
-async function waitForSend(): Promise<void> {
-  for (let k = 0; k < 100 && !sendArgs; k++) await flush()
-  if (!sendArgs) throw new Error('mainChatSend was never called')
 }
 
 const emit = (e: MainChatEvent): void => eventCb?.(e)
@@ -157,7 +158,7 @@ describe('useChat — pi_mono engine', () => {
     let p: Promise<void>
     await act(async () => {
       p = result.current.send('hello')
-      await waitForSend()
+      await sendStarted
       const rid = sendArgs!.requestId
       acceptHosted(rid, 'run-1')
       emit({ type: 'text_delta', requestId: rid, runId: 'run-1', text: 'Hi ' })
@@ -204,7 +205,7 @@ describe('useChat — pi_mono engine', () => {
     const result = await mountPiMono()
     await act(async () => {
       const p = result.current.send('boom')
-      await waitForSend()
+      await sendStarted
       const rid = sendArgs!.requestId
       acceptHosted(rid, 'run-2')
       emit({
@@ -241,7 +242,7 @@ describe('useChat — pi_mono engine', () => {
     let p: Promise<void>
     await act(async () => {
       p = result.current.send('question')
-      await waitForSend()
+      await sendStarted
       const rid = sendArgs!.requestId
       acceptHosted(rid, 'run-x')
       emit({ type: 'text_delta', requestId: rid, runId: 'run-x', text: 'partial' })
@@ -287,7 +288,7 @@ describe('useChat — pi_mono tool-activity line', () => {
     let p: Promise<void>
     await act(async () => {
       p = result.current.send('do a thing')
-      await waitForSend()
+      await sendStarted
       const rid = sendArgs!.requestId
       acceptHosted(rid, 'run-t1')
       // A tool starts before any reply text → the transient line fills the gap.
@@ -343,7 +344,7 @@ describe('useChat — pi_mono tool-activity line', () => {
     let p: Promise<void>
     await act(async () => {
       p = result.current.send('multi')
-      await waitForSend()
+      await sendStarted
       const rid = sendArgs!.requestId
       acceptHosted(rid, 'run-t2')
       emit({

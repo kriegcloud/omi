@@ -81,12 +81,17 @@ afterEach(() => cleanup())
 // ── pi_mono kernel path ────────────────────────────────────────────────────────
 describe('useChat.selectApp — pi_mono kernel path', () => {
   let eventCb: ((e: MainChatEvent) => void) | null = null
+  let sendStarted: Promise<void>
+  let signalSend: () => void
   let sendArgs: MainChatSendArgs | null = null
   let sendResolve: ((r: MainChatResult) => void) | null = null
 
   beforeEach(() => {
     eventCb = null
     sendArgs = null
+    sendStarted = new Promise<void>((resolve) => {
+      signalSend = resolve
+    })
     sendResolve = null
     ;(window as unknown as { omi: unknown }).omi = {
       automationEnabled: false,
@@ -102,6 +107,7 @@ describe('useChat.selectApp — pi_mono kernel path', () => {
       },
       mainChatSend: (args: MainChatSendArgs) => {
         sendArgs = args
+        signalSend()
         return new Promise<MainChatResult>((res) => (sendResolve = res))
       },
       mainChatCancel: vi.fn(async () => true),
@@ -118,11 +124,6 @@ describe('useChat.selectApp — pi_mono kernel path', () => {
     })
     return result
   }
-  async function waitForSend(): Promise<void> {
-    for (let k = 0; k < 100 && !sendArgs; k++) await flush()
-    if (!sendArgs) throw new Error('mainChatSend never called')
-  }
-
   it('threads app_id into the kernel chatId namespace and both INV-CHAT-1 saves', async () => {
     const result = await mount()
     act(() => result.current.selectApp('persona-a'))
@@ -130,7 +131,7 @@ describe('useChat.selectApp — pi_mono kernel path', () => {
 
     await act(async () => {
       const p = result.current.send('hello')
-      await waitForSend()
+      await sendStarted
       // Kernel conversation is namespaced to the app (Mac's "default|<appId>").
       expect(sendArgs?.chatId).toBe('app-persona-a')
       // The human turn is saved once, scoped by app_id (no session_id on default chat).
@@ -156,7 +157,7 @@ describe('useChat.selectApp — pi_mono kernel path', () => {
     const result = await mount()
     await act(async () => {
       const p = result.current.send('hello')
-      await waitForSend()
+      await sendStarted
       expect(sendArgs?.chatId).not.toContain('app-')
       const humanSaves = saveSpy.mock.calls.filter(
         (c) => (c[0] as { sender: string }).sender === 'human'
@@ -210,7 +211,7 @@ describe('useChat.selectApp — pi_mono kernel path', () => {
     expect(result.current.selectedAppId).toBeNull()
     await act(async () => {
       const p = result.current.send('back to default')
-      await waitForSend()
+      await sendStarted
       expect(sendArgs?.chatId).not.toContain('app-')
       const humanSaves = saveSpy.mock.calls.filter(
         (c) => (c[0] as { sender: string }).sender === 'human'

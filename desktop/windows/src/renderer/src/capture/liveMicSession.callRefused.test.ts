@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import type { TranscriptionCallbacks } from '../lib/transcriptionClient'
+import { LISTEN_CLOSED_ERROR, type TranscriptionCallbacks } from '../lib/transcriptionClient'
 
 // When the backend refuses the call source the live session carries on with the
 // mic alone. No call session exists then, so the session itself has to keep the
@@ -85,6 +85,16 @@ async function startAndRefuse(): Promise<ReturnType<typeof startLiveMicSession>>
 }
 
 describe('live session after the backend refuses call capture', () => {
+  it('switches to mic instead of reopening a refused live call socket', async () => {
+    const ctrl = startLiveMicSession()
+    await vi.advanceTimersByTimeAsync(0)
+    latest().cb.onBackend('omi')
+    latest().cb.onError(Object.assign(new Error(REFUSED.message), { name: LISTEN_CLOSED_ERROR }))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(calls.map((call) => call.source)).toEqual(['call', 'mic'])
+    ctrl.stop()
+  })
+
   it('reports that it is recording the mic only, and keeps saying so on the mic', async () => {
     const ctrl = await startAndRefuse()
     expect(reports()).toHaveLength(1)
