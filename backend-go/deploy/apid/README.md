@@ -404,6 +404,9 @@ Each wave lists its whole cumulative `canary.allowlist`, and has its own URL-map
 | status-poll | `synchttp-status-poll` | 1 | route rules only, [GET on Go Batch handles](#status-poll) |
 | user-migration | `user-migration` | 1 | route rules only, [POST over backend-sync](#user-migration) |
 | sync-upload | `synchttp-upload` | 1 | route rules only, [POST over backend-sync](#sync-upload), weight zero |
+| mcp-hosted | `mcp-hosted` | 7 | GET chat/wait without explicit wait_seconds, GET/HEAD/DELETE on /v1/mcp and /v1/mcp/sse over backend-integration, weight zero |
+| held-manifest | `synchttp-held-manifest` | 1 | [Exact GET only](#held-replay-manifest), weight zero |
+| mcp-read-post | no new unit | 36 | POST on /v1/mcp and /v1/mcp/sse for 18 named read tools, weight zero |
 
 `GET /v1/conversations/count` left 2C on 2026-12-15 (SCA-9191). Go walks up to 2,000 candidate
 documents (`internal/adapters/conversationviews/collection.go` `Count`) and answers 503 past them
@@ -666,10 +669,48 @@ the Firebase verifier for `FIRESTORE_PROJECT` against Google's published keys. T
 build reads no fixture JWKS. Each authenticated request also reads its `account_deletions`
 marker, a get.
 
+### Held replay manifest
+
+The cumulative release loads `wave_plan.py values --wave held-manifest` at weight zero.
+Only GET on the exact `/v2/sync-local-files/held-audio` path is eligible. The status
+poll regex matches a different set of handles. Return this wave to zero independently
+to restore Python. WAV downloads, commit, preflight and all other methods stay there.
+
+Check the prod batch namespace and index, shared Redis UID counter and boost, deletion
+marker cache, CORS and activity coverage before shifting traffic. The read-only snapshot
+projects N matching jobs and checks the deletion marker once for nonempty pages,
+versus Python's N query hits and N job rereads. Both incur the same empty-query minimum
+and share admission. The manifest writes no documents and never opens audio objects.
+
+### Hosted MCP
+
+The `mcp-hosted` wave loads at weight zero. This adds
+only the read unit to the previous wave. Before a URL-map change, check the installed
+allowlist, the backend-integration revision against the wave preconditions and the
+wait pool headroom. The explicit `wait_seconds` guard keeps waits up to 50 seconds on
+backend-integration while the apid backend timeout is 30 seconds. Returning this wave
+to zero sends all seven routes back independently of the POST wave.
+
+The separate `mcp-read-post` wave reuses the held-manifest allowlist and starts at zero. Its
+route rules require POST, the exact path `/v1/mcp` or `/v1/mcp/sse`, `Mcp-Method:
+tools/call` and an exact `Mcp-Name` from the 18 hosted reads. Headers select
+traffic only. Authorization, scopes, memory grants and dispatch use the authenticated
+request and its body. Unannotated clients, discovery, writes, other tools and
+interactive OAuth stay on backend-integration. Roll back only this wave by returning
+it to zero. Never apply a path-only rule to either shared path.
+
+Before moving any traffic, measure the eligible header share and check the
+existing Typesense, encryption and memory cursor key references, cursor TTLs,
+memory visibility and index-window settings on both runtimes. Verify that
+Pinecone is disabled. Task and X-post searches use lexical ranking. Conversation
+and memory search hydrate keyword candidates from Firestore. Keep the POST wave
+at zero if the incumbent needs vector search. The [hosted registry](../../internal/api/mcpoauth/README.md)
+lists the Python-only tools and the offline cursor interoperability test.
+
 ### Sync upload
 
 David approved the CR-1 `sync-upload` ramp `0 -> 10 -> 100%` on 2026-12-19 (`SCA-4373`,
-`#28956`). `values-prod.yaml` loads `wave_plan.py values --wave sync-upload` at weight zero,
+`#28956`). The cumulative allowlist includes `sync-upload`,
 and `backend/deploy/runtime_env/prod.overlay.yaml` sets `GO_BATCH_SESSION_RECEIPT_LOOKUP='on'`
 on `backend-sync`. Only POST on `/v2/sync-local-files` moves at priority 210. Guards at 205
 leave known target, Record, repair, recovery, journal, evidence, BYOK and phone-first requests
