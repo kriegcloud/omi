@@ -144,6 +144,15 @@ describe('call audio across an outage', () => {
     ])
   })
 
+  it('two channels: an idle socket without a text grant sends mic-prefixed silence', () => {
+    h.channels = 2
+    const ws = connect()
+    ws.open()
+    ws.ping()
+    vi.advanceTimersByTime(30_000)
+    expect(ws.sent).toEqual([Buffer.from([LISTEN_CALL_CHANNEL.mic, ...new Uint8Array(320)])])
+  })
+
   it('one channel: the speaker timeline counts requeued and replayed audio once', () => {
     h.channels = 1
     const noteFed = vi.spyOn(SpeakerTimeline.prototype, 'noteFed')
