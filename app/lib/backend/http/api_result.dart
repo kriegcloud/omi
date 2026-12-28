@@ -121,12 +121,17 @@ ApiResult<T> _decodeSuccess<T>(String body, T Function(String) decode, {bool tru
   }
 }
 
+const monthlyProCodeDetail = 'This code is for the monthly Omi Pro plan.';
+
 String? _boundedDetail(String body) {
   try {
     final decoded = jsonDecode(body);
     final detail = decoded is Map ? decoded['detail'] : null;
+    if (detail == monthlyProCodeDetail) return 'monthly_only';
     // Only the workstream router's own 404 can establish that an anchor is unused.
     if (detail == 'Workflow resource not found') return 'workflow_resource_not_found';
+    // The server refuses an account that is being deleted.
+    if (detail is Map && accountDeletionCodes.contains(detail['code'])) return detail['code'] as String;
     if (detail is String && RegExp(r'^[a-z0-9_]{1,64}$').hasMatch(detail)) return detail;
   } catch (_) {}
   return null;

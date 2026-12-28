@@ -13,6 +13,8 @@ import 'package:omi/backend/schema/episode.dart';
 import 'package:omi/backend/schema/person.dart';
 import 'package:omi/pages/conversation_capturing/capture_recovery_status.dart';
 import 'package:omi/pages/conversation_detail/widgets/conversation_scrolling_header.dart';
+import 'package:omi/pages/chat/chat_route.dart';
+import 'package:omi/pages/chat/page.dart';
 import 'package:omi/pages/conversation_detail/page.dart';
 import 'package:omi/pages/conversation_detail/widgets/conversation_detail_chip.dart';
 import 'package:omi/pages/conversation_detail/widgets/conversation_detail_tabs.dart';
@@ -45,6 +47,7 @@ import 'package:omi/utils/l10n_extensions.dart';
 import 'package:omi/widgets/capture_sources.dart';
 import 'package:omi/widgets/conversation_bottom_bar.dart';
 import 'package:omi/widgets/footer_glass.dart';
+import 'package:omi/widgets/home_bottom_bar.dart' show kAskOmiGlyph;
 import 'package:omi/widgets/top_bar_glass.dart';
 
 /// Switch the home IndexedStack to Home (the conversation list) *before* popping the live route so
@@ -88,6 +91,9 @@ class LiveEpisodePage extends StatefulWidget implements OmiPanePage {
   @override
   Object? get paneKey => topConversationId;
 
+  @override
+  bool get sideRail => true;
+
   const LiveEpisodePage({
     super.key,
     this.topConversationId,
@@ -118,6 +124,29 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
   /// v3: Home stops re-reading the conversation in progress while this page covers it, so the page
   /// re-reads it itself; its title lands here when the server names it.
   Timer? _v3Refresh;
+  Timer? _fallbackRefresh;
+  AppLifecycleListener? _fallbackLifecycle;
+  bool _fallbackActive = false;
+
+  // The capture poll stops after the first segment. Fetch later batch finals while this page is visible.
+  void _syncFallbackRefresh() {
+    if (!_fallbackActive || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      _fallbackRefresh?.cancel();
+      _fallbackRefresh = null;
+    } else if (_fallbackRefresh == null && !_released) {
+      scheduleMicrotask(_refreshFinals);
+      _fallbackRefresh = Timer.periodic(const Duration(seconds: 15), (_) => _refreshFinals());
+    }
+  }
+
+  void _refreshFinals() {
+    if (_released || !mounted || !_fallbackActive) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
+    unawaited(context.read<CaptureProvider>().refreshInProgressConversations());
+  }
 
   /// Experimental design: the server's conversation this page has become. Never cleared: the
   /// conversation page follows its own conversation from here, as when opened from Home's row.
@@ -149,6 +178,8 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
     _released = true;
     _tick?.cancel();
     _v3Refresh?.cancel();
+    _fallbackRefresh?.cancel();
+    _fallbackLifecycle?.dispose();
     _episodes?.unwatch();
     ListenClientState.instance.capturePageClosed();
   }
@@ -160,6 +191,7 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
     final transcriptFirst = widget.initialTab == LiveEpisodeTab.transcript || ExperimentalDesign.enabled;
     _tabs = TabController(length: 2, vsync: this, initialIndex: transcriptFirst ? 1 : 0);
     ListenClientState.instance.capturePageOpened();
+    _fallbackLifecycle = AppLifecycleListener(onStateChange: (_) => _syncFallbackRefresh());
     _episodes = context.read<EpisodeProvider?>();
     _episodes?.watch();
     // The running length and "updated N min ago" move on their own.
@@ -326,14 +358,21 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
       );
 
   Widget _shell() => Builder(
-        builder: (context) => _conversationShell(
-          context,
-          hasCapture: context.select<CaptureProvider, bool>(_hasCapture),
-          canPause: context.select<CaptureProvider, bool>(
+        builder: (context) {
+          final hasCapture = context.select<CaptureProvider, bool>(_hasCapture);
+          final canPause = context.select<CaptureProvider, bool>(
             (c) => EpisodePresentation.canPause(c) && !c.isCallActive,
-          ),
-          paused: context.select<CaptureProvider, bool>(LiveConversationPauseButton.readerPaused),
-        ),
+          );
+          final paused = context.select<CaptureProvider, bool>(LiveConversationPauseButton.readerPaused);
+          return _sideRail(
+            _conversationShell(context, hasCapture: hasCapture, canPause: canPause, paused: paused),
+            canPause: canPause && (hasCapture || _finishing || _held != null),
+            paused: paused,
+            onPause: _mutePending || _finishing ? null : () => _toggleMute(context.read<CaptureProvider>()),
+            // Dimmed, as in the bar, until the server has the conversation to ask about.
+            askEnabled: false,
+          );
+        },
       );
 
   /// Experimental design: the Listening layout becomes the conversation page without a frame that
@@ -370,6 +409,11 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
   Widget build(BuildContext context) => FooterGlassGroup(child: _page(context));
 
   Widget _page(BuildContext context) {
+    final fallback = context.select<CaptureProvider, bool>((c) => c.livePreview?.vendorFallbackActive == true);
+    if (_fallbackActive != fallback) {
+      _fallbackActive = fallback;
+      _syncFallbackRefresh();
+    }
     final design = ExperimentalDesign.of(context);
     if (_handedOver == null && design && !_finishing && _held == null) {
       final live = context.select<ConversationsV3Provider?, ServerConversation?>(shownLive);
@@ -447,7 +491,13 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
         EpisodePresentation.canPause(c),
       ),
     );
-    return _episodePage(context, episodes, listening, hasCapture, canPause);
+    final (paused, callActive) = context.select<CaptureProvider, (bool, bool)>((c) => (c.isPaused, c.isCallActive));
+    return _sideRail(
+      _episodePage(context, episodes, listening, hasCapture, canPause),
+      canPause: canPause,
+      paused: paused || callActive,
+      onPause: _mutePending || callActive ? null : () => _toggleMute(context.read<CaptureProvider>()),
+    );
   }
 
   Widget _previewSetupRow(BuildContext context) {
@@ -457,9 +507,59 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
     return LivePreviewSetupRow(active: active);
   }
 
+  /// Instead of the top bar beside a side rail: the conversation page's gap above its title.
+  static const _railGap = PreferredSize(preferredSize: Size.fromHeight(16), child: SizedBox.expand());
+
   // --------------------------------------------------------------------------- episodes off
 
+  /// The capture page in iPhone Duo's side strip: Back at the top, Pause and Ask Omi at the foot.
+  /// Finish keeps its word and stays in the page, so reaching for Ask Omi never ends a recording.
+  Widget _sideRail(
+    Widget page, {
+    required bool canPause,
+    required bool paused,
+    required VoidCallback? onPause,
+    bool askEnabled = true,
+  }) {
+    final l10n = context.l10n;
+    return OmiSideRail(
+      leave: const OmiBackButton.circled(diameter: kOmiMinTapTarget),
+      foot: [
+        if (canPause)
+          OmiRailSecondaryButton(
+            key: const Key('capture_pause_button'),
+            icon: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded, size: 26),
+            label: paused ? l10n.resume : l10n.pause,
+            onPressed: onPause,
+          ),
+        OmiRailPrimaryButton(
+          key: const Key('live_rail_ask_omi'),
+          icon: const FaIcon(kAskOmiGlyph, size: 21),
+          label: l10n.askOmi,
+          onPressed: !askEnabled
+              ? null
+              : () {
+                  OmiHaptics.selection();
+                  openChatSheet(context, const ChatPage(isPivotBottom: false));
+                },
+        ),
+      ],
+      child: page,
+    );
+  }
+
   Widget _legacyPage(BuildContext context, _LegacyShell shell) {
+    final effectivelyMuted = shell.paused || shell.callActive;
+    final hasControls = shell.hasCapture || _finishing || _held != null;
+    return _sideRail(
+      _legacyScaffold(context, shell),
+      canPause: shell.canPause && hasControls,
+      paused: effectivelyMuted,
+      onPause: _mutePending || shell.callActive ? null : () => _toggleMute(context.read<CaptureProvider>()),
+    );
+  }
+
+  Widget _legacyScaffold(BuildContext context, _LegacyShell shell) {
     final effectivelyMuted = shell.paused || shell.callActive;
     return Scaffold(
       backgroundColor: OmiColors.surface0,
@@ -493,7 +593,7 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (shell.canPause) ...[
+                if (shell.canPause && !OmiSideRail.shownIn(context)) ...[
                   OmiIconButton.filled(
                     key: const Key('capture_pause_button'),
                     icon: Icon(effectivelyMuted ? Icons.play_arrow_rounded : Icons.pause_rounded, size: 26),
@@ -532,55 +632,59 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
     final l10n = context.l10n;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     final hasBar = hasCapture || _finishing || _held != null;
+    final rail = OmiSideRail.shownIn(context);
     return Scaffold(
       key: const Key('live_conversation_shell'),
       backgroundColor: OmiColors.surface0,
       // As on the conversation page: the lines scroll behind the top bar's buttons.
       extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        // The conversation page's top bar: no background, Back on a glass circle.
-        forceMaterialTransparency: true,
-        clipBehavior: Clip.none,
-        leading: Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: TopBarGlass(
-            children: [OmiBackButton.circled(color: OmiColors.textSecondary, fillColor: Colors.transparent)],
-          ),
-        ),
-        titleSpacing: 0,
-        // Star and the menu hold their place from the start, as on the conversation page this page
-        // becomes: faded and without a tap until the server has the conversation they act on.
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: OmiSpacing.md),
-            child: Center(
-              child: TopBarGlass(
-                key: const Key('live_shell_actions'),
-                dimmed: true,
-                children: [
-                  OmiIconButton.filled(
-                    key: const Key('live_shell_star'),
-                    fillColor: Colors.transparent,
-                    icon: const FaIcon(FontAwesomeIcons.star, size: 16),
-                    label: l10n.starConversation,
-                    color: OmiColors.textSecondary,
-                    onPressed: null,
-                  ),
-                  OmiIconButton.filled(
-                    key: const Key('live_shell_more'),
-                    fillColor: Colors.transparent,
-                    icon: const FaIcon(FontAwesomeIcons.ellipsisVertical, size: 16),
-                    label: l10n.moreOptions,
-                    color: OmiColors.textSecondary,
-                    onPressed: null,
-                  ),
-                ],
+      // In the side rail, the conversation page's gap above its title.
+      appBar: rail
+          ? _railGap
+          : AppBar(
+              automaticallyImplyLeading: false,
+              // The conversation page's top bar: no background, Back on a glass circle.
+              forceMaterialTransparency: true,
+              clipBehavior: Clip.none,
+              leading: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TopBarGlass(
+                  children: [OmiBackButton.circled(color: OmiColors.textSecondary, fillColor: Colors.transparent)],
+                ),
               ),
+              titleSpacing: 0,
+              // Star and the menu hold their place from the start, as on the conversation page this page
+              // becomes: faded and without a tap until the server has the conversation they act on.
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: OmiSpacing.md),
+                  child: Center(
+                    child: TopBarGlass(
+                      key: const Key('live_shell_actions'),
+                      dimmed: true,
+                      children: [
+                        OmiIconButton.filled(
+                          key: const Key('live_shell_star'),
+                          fillColor: Colors.transparent,
+                          icon: const FaIcon(FontAwesomeIcons.star, size: 16),
+                          label: l10n.starConversation,
+                          color: OmiColors.textSecondary,
+                          onPressed: null,
+                        ),
+                        OmiIconButton.filled(
+                          key: const Key('live_shell_more'),
+                          fillColor: Colors.transparent,
+                          icon: const FaIcon(FontAwesomeIcons.ellipsisVertical, size: 16),
+                          label: l10n.moreOptions,
+                          color: OmiColors.textSecondary,
+                          onPressed: null,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
       body: Stack(
         children: [
           // The conversation page's header, as far as the phone knows it: the title and the Live
@@ -635,7 +739,7 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
               bottom: detailFloatingBarBottom(bottomInset),
               child: Row(
                 children: [
-                  if (canPause)
+                  if (canPause && !rail)
                     Semantics(
                       button: true,
                       label: paused ? l10n.resume : l10n.pause,
@@ -654,30 +758,33 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
                         ),
                       ),
                     ),
-                  if (canPause) const SizedBox(width: 10),
+                  if (canPause && !rail) const SizedBox(width: 10),
                   // Ask Omi holds its place in the bar from the start, as on the conversation page
                   // this page becomes: the glass faded and flat, its label dimmed, no tap and no press swell
                   // until the server has the conversation to ask about.
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      enabled: false,
-                      label: l10n.askOmi,
-                      excludeSemantics: true,
-                      child: FooterGlassSurface(
-                        key: const Key('live_shell_ask_omi'),
-                        height: detailFloatingBarHeight,
-                        raised: true,
-                        swell: false,
-                        dimmed: true,
-                        child: Text(
-                          l10n.askOmi,
-                          maxLines: 1,
-                          style: OmiType.headline.copyWith(color: OmiColors.textTertiary),
+                  if (rail)
+                    const Spacer()
+                  else
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        enabled: false,
+                        label: l10n.askOmi,
+                        excludeSemantics: true,
+                        child: FooterGlassSurface(
+                          key: const Key('live_shell_ask_omi'),
+                          height: detailFloatingBarHeight,
+                          raised: true,
+                          swell: false,
+                          dimmed: true,
+                          child: Text(
+                            l10n.askOmi,
+                            maxLines: 1,
+                            style: OmiType.headline.copyWith(color: OmiColors.textTertiary),
+                          ),
                         ),
                       ),
                     ),
-                  ),
                   const SizedBox(width: 10),
                   Semantics(
                     button: true,
@@ -757,28 +864,31 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
     return Scaffold(
       key: const Key('live_episode_page'),
       backgroundColor: OmiColors.surface0,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        // Pinned and opaque in the page's own colour: the tabs' content scrolls beneath the
-        // header, never visibly under it, and no scrolled-under tint sets the bar apart.
-        backgroundColor: OmiColors.surface0,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        leading: const Center(child: OmiBackButton.circled()),
-        titleSpacing: 0,
-        actions: [
-          if (canPause)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: OmiSpacing.xs),
-              child: OmiIconButton.filled(
-                key: const Key('live_episode_more'),
-                icon: const Icon(Icons.more_horiz_rounded, size: 20),
-                label: l10n.moreOptions,
-                onPressed: () => _openMenu(context, context.read<CaptureProvider>()),
-              ),
+      // Back and Pause, the menu's one action, are in the side rail when there is one.
+      appBar: OmiSideRail.shownIn(context)
+          ? _railGap
+          : AppBar(
+              automaticallyImplyLeading: false,
+              // Pinned and opaque in the page's own colour: the tabs' content scrolls beneath the
+              // header, never visibly under it, and no scrolled-under tint sets the bar apart.
+              backgroundColor: OmiColors.surface0,
+              surfaceTintColor: Colors.transparent,
+              scrolledUnderElevation: 0,
+              leading: const Center(child: OmiBackButton.circled()),
+              titleSpacing: 0,
+              actions: [
+                if (canPause)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: OmiSpacing.xs),
+                    child: OmiIconButton.filled(
+                      key: const Key('live_episode_more'),
+                      icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                      label: l10n.moreOptions,
+                      onPressed: () => _openMenu(context, context.read<CaptureProvider>()),
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -837,7 +947,9 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
         ],
       ),
       bottomNavigationBar: hasCapture || _finishing || _held != null
-          ? _wrapUpBar(context, episodes, paused: context.select<CaptureProvider, bool>((c) => c.isPaused))
+          ? _wrapUpBar(context, episodes,
+              paused: context.select<CaptureProvider, bool>((c) => c.isPaused),
+              resumeInRail: canPause && OmiSideRail.shownIn(context))
           : null,
     );
   }
@@ -974,7 +1086,8 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
   }
 
   /// Wrap up, or while paused one tap to resume first, with Wrap up beneath it.
-  Widget _wrapUpBar(BuildContext context, EpisodeProvider episodes, {required bool paused}) {
+  Widget _wrapUpBar(BuildContext context, EpisodeProvider episodes,
+      {required bool paused, required bool resumeInRail}) {
     final l10n = context.l10n;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -994,7 +1107,7 @@ class LiveEpisodePageState extends State<LiveEpisodePage> with SingleTickerProvi
                 style: OmiType.footnote.copyWith(color: OmiColors.textTertiary),
               ),
               const SizedBox(height: OmiSpacing.xs),
-              if (paused) ...[
+              if (paused && !resumeInRail) ...[
                 OmiButton(
                   key: const Key('episode_resume_button'),
                   label: l10n.resume,

@@ -24,7 +24,7 @@ vi.mock('../lib/liveConversation', () => ({
   isConversationBoundary: () => false,
   onFinalizeRequest: () => () => {}
 }))
-vi.mock('../lib/retentionRules', () => ({ transcriptWordCount: () => 0 }))
+vi.mock('../lib/retentionRules', () => ({ transcriptWordCount: () => 0, spokenWordCount: () => 0 }))
 vi.mock('../lib/voice/injectedTranscript', () => ({ isInjectedLineId: () => false }))
 vi.mock('./liveStore', () => ({
   captureLiveStore: {

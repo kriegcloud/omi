@@ -16,6 +16,8 @@ import 'package:uuid/uuid.dart';
 
 import 'package:omi/services/experiments/experimental_design.dart';
 import 'package:omi/widgets/footer_glass.dart';
+import 'package:omi/widgets/home_bottom_bar.dart' show kAskOmiGlyph;
+import 'package:omi/pages/conversations/widgets/live_conversation_pause_button.dart';
 import 'package:omi/widgets/top_bar_glass.dart';
 import 'package:omi/backend/http/api/conversations.dart';
 import 'package:omi/backend/http/api/messages.dart' show ChatPageContext;
@@ -140,6 +142,9 @@ class ConversationDetailPage extends StatefulWidget implements OmiPanePage {
   @override
   Object get paneKey => conversation.id;
 
+  @override
+  bool get sideRail => true;
+
   final ServerConversation conversation;
 
   /// Kept for existing callers; it no longer changes navigation (back always pops).
@@ -245,6 +250,10 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
   /// Held for dispose, when the page can no longer look the provider up.
   late final ConversationDetailProvider _detailProvider;
   late final LiveConversationRefresher _liveRefresher;
+
+  /// The failed summary edit whose Try Again is on screen, and the way to take that message down.
+  UnsavedSummaryEdit? _offeredSummaryEdit;
+  VoidCallback? _dismissSummaryOffer;
   StreamSubscription<SummaryWaitAnswer>? _summaryAnswers;
   bool _isSharing = false;
   bool _reviewInterrupted = false;
@@ -652,7 +661,7 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
     _routeUid = SharedPreferencesUtil().uid;
     _routeIdentityEpoch = AnalyticsManager.identityEpoch;
     AnalyticsManager.identityChanges.addListener(_onRouteIdentityChanged);
-    _detailProvider = context.read<ConversationDetailProvider>();
+    _detailProvider = context.read<ConversationDetailProvider>()..addListener(_dropStaleSummaryOffer);
     // Primed: the provider already answers with this conversation, so the first frame is the page.
     _providerInitialized = widget.primed && _detailProvider.conversationOrNull?.id == widget.conversation.id;
     _liveRefresher = LiveConversationRefresher(
@@ -704,6 +713,7 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
 
       // Find the proper date and index for this conversation in the grouped conversations
       ConversationDetailPage._selectDay(provider, conversationProvider, widget.conversation);
+      provider.announceUnsavedSummaryEdit(widget.conversation.id);
 
       await provider.initConversation();
       _recordResultViewed(provider, identityEpoch);
@@ -902,6 +912,10 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
     _leaving.dispose();
     WidgetsBinding.instance.removeObserver(this);
     AnalyticsManager.identityChanges.removeListener(_onRouteIdentityChanged);
+    _detailProvider.removeListener(_dropStaleSummaryOffer);
+    // The message outlives the page, and cannot be taken down while the tree is being torn down.
+    final dismissSummaryOffer = _dismissSummaryOffer;
+    if (dismissSummaryOffer != null) WidgetsBinding.instance.addPostFrameCallback((_) => dismissSummaryOffer());
     final summaryShownAt = _summaryShownAt;
     if (summaryShownAt != null && DateTime.now().difference(summaryShownAt) >= ValueMomentPaywall.summaryDwell) {
       ValueMomentPaywall.offer(PaywallMoment.ahaFirstSummary,
@@ -928,6 +942,34 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
     _searchFocusNode.dispose();
     _playbackController.dispose();
     super.dispose();
+  }
+
+  /// Tells the reader about the summary edit that failed last. Try Again belongs to that edit alone.
+  void _reportUnsavedSummaryEdit() {
+    final edit = _detailProvider.lastUnsavedSummaryEdit;
+    // The provider is shared: another conversation reports its own failure when it is opened.
+    if (edit == null || edit.conversationId != widget.conversation.id) return;
+    if (!_detailProvider.canRetryUnsavedSummaryEdit(edit)) {
+      OmiFeedback.error(context, context.l10n.summaryEditChanged);
+      return;
+    }
+    _offeredSummaryEdit = edit;
+    _dismissSummaryOffer = OmiFeedback.error(
+      context,
+      context.l10n.failedToSaveCheckConnection,
+      actionLabel: context.l10n.tryAgain,
+      onAction: () => _detailProvider.retryUnsavedSummaryEdit(edit),
+    );
+  }
+
+  /// Takes Try Again down once its edit can no longer be saved as it was offered: another conversation is
+  /// open, a newer edit replaced it, or the summary changed. The last leaves the reader a choice to make.
+  void _dropStaleSummaryOffer() {
+    final edit = _offeredSummaryEdit;
+    if (edit == null || _detailProvider.canRetryUnsavedSummaryEdit(edit)) return;
+    _offeredSummaryEdit = null;
+    _dismissSummaryOffer?.call();
+    if (mounted && _detailProvider.lastUnsavedSummaryEdit == edit) _reportUnsavedSummaryEdit();
   }
 
   /// Test seam for the cancel-completes-waiter contract. Production callers use [_delay].
@@ -1578,18 +1620,16 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
         currentLiveId: live?.id, liveCaptureDeviceId: live?.v3?.captureDeviceId);
   }
 
-  /// Reliability experiment instant_live_text: while this page shows the open conversation this phone
-  /// feeds, the listening connection reports its transcript as on screen, exactly as the Listening page
-  /// does. The server streams a batch-only session's audio for as long as that report stands, so the
-  /// lines start the moment the page opens. Off, this page never reports.
+  // Admission notifies CaptureProvider after enabling fallback. Tab changes also rebuild this page.
   void _syncTranscriptOnScreenReport() {
     final capture = context.read<CaptureProvider?>();
-    final want = ReliabilityExperiments.enabled('instant_live_text') &&
-        capture != null &&
+    final want = capture != null &&
+        ModalRoute.isCurrentOf(context) != false &&
+        (ReliabilityExperiments.enabled('instant_live_text') ||
+            (selectedTab == ConversationTab.transcript && capture.livePreview?.vendorFallbackActive == true)) &&
         _showsOpenConversationThisPhoneFeeds(widget.conversation, capture);
     if (want == _reportedTranscriptOnScreen) return;
     _reportedTranscriptOnScreen = want;
-    // The report notifies listeners; never do that while this widget is building.
     scheduleMicrotask(
         want ? ListenClientState.instance.capturePageOpened : ListenClientState.instance.capturePageClosed);
   }
@@ -1668,7 +1708,8 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
       // latest speech came from this install, which is the same fact.
       // Reliability experiment vendor_recognizer_on_opened_app shows its merged words by the same fact.
       if (!ReliabilityExperiments.enabled('instant_live_text') &&
-          !ReliabilityExperiments.enabled('vendor_recognizer_on_opened_app')) {
+          !ReliabilityExperiments.enabled('vendor_recognizer_on_opened_app') &&
+          !preview.vendorFallbackActive) {
         return false;
       }
       final v3 = context.read<ConversationsV3Provider?>();
@@ -1682,15 +1723,15 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
     if (!isVerified()) return null;
     return LivePreviewTail.continuingTranscript(
       preview: preview,
+      catchUp: preview.vendorFallbackActive && conversation.transcriptSegments.isNotEmpty
+          ? LivePreviewTail.catchUpLine
+          : null,
       coverage: LivePreviewCoverage.forFinals(conversation.transcriptSegments, startedAt),
       whenEmpty: whenEmpty,
       lines: () {
         if (!isVerified()) return const [];
         final lines = LivePreviewController.cascadeEnabled()
-            // Reliability experiment live_words_cascade: the live words of this conversation's own time
-            // range, per word, whether it is open or has ended: from its start (never before the End that
-            // preceded it) to the End that closed it. The tail then drops each word once a stored line
-            // covers its moment, or after five minutes without one.
+            // Cascade clips words to this conversation before excluding stored text.
             ? preview.wordsFor(startedAt: startedAt, until: _liveWordsUntil())
             : [
                 for (final line in preview.lines)
@@ -1758,7 +1799,7 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
   /// Header actions: Star and Share as 44pt icon buttons, then one overflow holding the summary
   /// template, Rename, Move to Folder, Recordings and the rest, Delete last. Ask Omi is the bottom bar.
   /// While the conversation is still going, Share is hidden until it ends.
-  Widget _buildHeaderActions(BuildContext context, ConversationDetailProvider provider) {
+  List<Widget> _headerButtons(BuildContext context, ConversationDetailProvider provider, {bool rail = false}) {
     final l10n = context.l10n;
     final starred = provider.conversation.starred;
     final live = _isLiveV3(provider.conversation);
@@ -1766,11 +1807,13 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
     final glass = ExperimentalDesign.of(context);
     final ink = glass ? OmiColors.textSecondary : null;
     // On the shared capsule the buttons paint no circle of their own.
-    final fill = glass ? Colors.transparent : null;
-    final buttons = <Widget>[
+    final fill = glass && !rail ? Colors.transparent : null;
+    final diameter = rail ? kOmiMinTapTarget : kOmiIconCircleDiameter;
+    return <Widget>[
       OmiIconButton.filled(
         key: const Key('conversation_star'),
         fillColor: fill,
+        diameter: diameter,
         icon: _isTogglingStarred
             ? const OmiSpinner(size: OmiSpinnerSize.small)
             : FaIcon(starred ? FontAwesomeIcons.solidStar : FontAwesomeIcons.star, size: 16),
@@ -1793,6 +1836,7 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
           child: OmiIconButton.filled(
             key: const Key('conversation_share'),
             fillColor: fill,
+            diameter: diameter,
             icon: _isSharing
                 ? const OmiSpinner(size: OmiSpinnerSize.small)
                 : const FaIcon(FontAwesomeIcons.arrowUpFromBracket, size: 16),
@@ -1813,6 +1857,7 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
           builder: (buttonContext) => OmiIconButton.filled(
             key: const Key('conversation_more'),
             fillColor: fill,
+            diameter: diameter,
             icon: const FaIcon(FontAwesomeIcons.ellipsisVertical, size: 16),
             label: l10n.moreOptions,
             color: ink,
@@ -1836,6 +1881,7 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
           buttonBuilder: (context, showMenu) => OmiIconButton.filled(
             key: const Key('conversation_more'),
             fillColor: fill,
+            diameter: diameter,
             icon: const FaIcon(FontAwesomeIcons.ellipsisVertical, size: 16),
             label: l10n.moreOptions,
             color: ink,
@@ -1849,6 +1895,11 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
           ),
         ),
     ];
+  }
+
+  Widget _buildHeaderActions(BuildContext context, ConversationDetailProvider provider) {
+    final glass = ExperimentalDesign.of(context);
+    final buttons = _headerButtons(context, provider);
     // Experimental design: one capsule in the footer's style holds the three.
     return Padding(
       // The capsule ends on the page's 16pt margin.
@@ -1891,28 +1942,80 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
   // One group for the page's frosted controls, top bar and footer: one read of the page for all.
   @override
   Widget build(BuildContext context) {
-    final page = _page(context);
+    final page = _sideRail(context, _page(context));
     return FooterGlassGroup(
       child: _pages > 1 ? SnapshotWidget(controller: _leaving, mode: SnapshotMode.permissive, child: page) : page,
     );
   }
 
+  /// The gap above the title where the top bar was, on a page whose controls are in the side rail.
+  static const double _railTopGap = 16;
+  static const _railGap = PreferredSize(preferredSize: Size.fromHeight(_railTopGap), child: SizedBox.expand());
+
+  /// Whether there is something to play or ask about, so the page offers Ask Omi: always on a
+  /// conversation still in progress, whose bar carries End before its transcript arrives.
+  static bool _hasBar(BuildContext context, ServerConversation conversation) =>
+      conversation.transcriptSegments.isNotEmpty ||
+      conversation.photos.isNotEmpty ||
+      conversation.externalIntegration != null ||
+      (context.select<ConversationsV3Provider?, bool>((p) => p?.v3 ?? false) &&
+          conversation.v3?.tileState == ConversationTileState.live);
+
+  /// iPhone Duo's side strip: Back, then the top bar's actions, and Ask Omi at the foot.
+  Widget _sideRail(BuildContext context, Widget page) {
+    final conversation = _providerInitialized ? _detailProvider.conversationOrNull : null;
+    if (!OmiSideRail.shownIn(context) || conversation == null) {
+      return OmiSideRail(leave: const OmiBackButton.circled(diameter: kOmiMinTapTarget), child: page);
+    }
+    return OmiSideRail(
+      leave: const OmiBackButton.circled(diameter: kOmiMinTapTarget),
+      actions: [
+        for (final button in _headerButtons(context, _detailProvider, rail: true))
+          AnimatedOpacity(
+            opacity: _arrivalDim ? 0.38 : 1,
+            duration: GlassStyle.dimFade,
+            child: IgnorePointer(ignoring: _arrivalDim, child: button),
+          ),
+      ],
+      foot: [
+        if (_isLiveV3(conversation) && ExperimentalDesign.of(context) && !_endKeepsPage)
+          LiveConversationPauseButton(conversation: conversation, trailingGap: 0),
+        if (_hasBar(context, conversation) && !OmiPanes.askOmiBeside(context))
+          OmiRailPrimaryButton(
+            key: const Key('conversation_rail_ask_omi'),
+            icon: const FaIcon(kAskOmiGlyph, size: 21),
+            label: context.l10n.askOmi,
+            onPressed: _arrivalDim
+                ? null
+                : () {
+                    HapticFeedback.mediumImpact();
+                    _openAskOmi(_detailProvider);
+                  },
+          ),
+      ],
+      child: page,
+    );
+  }
+
   Widget _page(BuildContext context) {
+    final rail = OmiSideRail.shownIn(context);
     // Empty shell on first build (before initState's setCachedConversation
     // post-frame); after init, an unresolved conversation pops the route.
     final detailProvider = context.watch<ConversationDetailProvider>();
     final conversation = detailProvider.conversationOrNull;
+    _syncTranscriptOnScreenReport();
     // Another conversation page has the provider: stay as this one left off.
     if (_panes != null && !_holdsProvider) {
       if (_ownPage case final page?) return page;
     } else if (conversation != null) {
       _bound = conversation;
     }
-    context.select<CaptureProvider?, (LivePreviewController?, bool, bool, String?)>((capture) => (
+    context.select<CaptureProvider?, (LivePreviewController?, bool, bool, String?, bool)>((capture) => (
           capture?.livePreview,
           capture?.liveWordsShown ?? false,
           capture?.pendantCaptureVerified ?? false,
           capture?.verifiedLiveServerRecordingId,
+          capture?.livePreview?.vendorFallbackActive ?? false,
         ));
     final capture = context.read<CaptureProvider?>();
     final needsPreviewSetup = context.select<CaptureProvider?, bool>((c) => c?.livePreviewNeedsSetup ?? false);
@@ -1925,7 +2028,6 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
           (provider) => (provider?.live?.id, provider?.live?.v3?.captureDeviceId));
     }
     _syncLiveSummaryTimer();
-    _syncTranscriptOnScreenReport();
     if (!_providerInitialized) {
       final preview = selectedTab == ConversationTab.transcript ? _livePreviewTail(widget.conversation, capture) : null;
       return Scaffold(
@@ -1950,13 +2052,9 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
       return const Scaffold();
     }
 
-    // The bottom bar (and its backdrop) shows once there is something to play or ask about, and always
-    // on a conversation still in progress, whose bar carries End before its transcript arrives.
-    final hasBar = conversation.transcriptSegments.isNotEmpty ||
-        conversation.photos.isNotEmpty ||
-        conversation.externalIntegration != null ||
-        (context.select<ConversationsV3Provider?, bool>((p) => p?.v3 ?? false) &&
-            conversation.v3?.tileState == ConversationTileState.live);
+    final hasBar = _hasBar(context, conversation);
+    // With Ask Omi in the side rail, the bar on Summary holds nothing, so nothing fades in behind it.
+    final barEmpty = rail && selectedTab == ConversationTab.summary && !_isLiveV3(conversation);
 
     return _ownPage = MessageListener<ConversationDetailProvider>(
       showError: (error) {
@@ -1986,11 +2084,14 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
                 }
               },
             );
+          case 'SEGMENT_EDIT_GONE':
+            OmiFeedback.error(context, context.l10n.transcriptLineChanged);
           case 'SEGMENT_EDIT_LIMIT':
             OmiFeedback.error(context, context.l10n.transcriptEditLimitReached);
           case 'SEGMENT_EDIT_FAILED':
-          case 'SUMMARY_EDIT_FAILED':
             OmiFeedback.error(context, context.l10n.failedToSaveCheckConnection);
+          case 'SUMMARY_EDIT_FAILED':
+            _reportUnsavedSummaryEdit();
         }
       },
       showInfo: (info) {
@@ -2010,7 +2111,10 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
                 detailProvider.getDisplayedSummarySelection().kind == ConversationSummaryKind.empty &&
                 summaryRetrySlotApplies(open);
             if (noticeShown) break;
-            OmiFeedback.info(context, context.l10n.summaryTranscriptionPendingBody);
+            OmiFeedback.info(
+                context,
+                TranscriptionPendingConversations.body(context.l10n, open) ??
+                    TranscriptionPendingConversations.title(context.l10n, open));
         }
       },
       child: Scaffold(
@@ -2019,29 +2123,31 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
         // Experimental design: the top bar has no background of its own; the page scrolls behind
         // its buttons.
         extendBodyBehindAppBar: ExperimentalDesign.of(context),
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          forceMaterialTransparency: ExperimentalDesign.of(context),
-          // Experimental design: Back's circle starts on the page's 16pt margin, as the content and
-          // the footer do (centred, it sat 8pt in).
-          leading: ExperimentalDesign.of(context)
-              ? Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TopBarGlass(
-                    children: [
-                      OmiBackButton.circled(color: OmiColors.textSecondary, fillColor: Colors.transparent),
-                    ],
-                  ),
-                )
-              : const Center(child: OmiBackButton.circled()),
-          // The surfaces' shadows fall below the bar.
-          clipBehavior: ExperimentalDesign.of(context) ? Clip.none : null,
-          // No title: the tab bar below already names the active view, so a
-          // header label only crowds the row with the back button and actions.
-          // _getTabTitle still backs the `active_tab` search analytics property.
-          titleSpacing: 0,
-          actions: [_buildHeaderActions(context, detailProvider)],
-        ),
+        appBar: rail
+            ? _railGap
+            : AppBar(
+                automaticallyImplyLeading: false,
+                forceMaterialTransparency: ExperimentalDesign.of(context),
+                // Experimental design: Back's circle starts on the page's 16pt margin, as the content and
+                // the footer do (centred, it sat 8pt in).
+                leading: ExperimentalDesign.of(context)
+                    ? Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TopBarGlass(
+                          children: [
+                            OmiBackButton.circled(color: OmiColors.textSecondary, fillColor: Colors.transparent),
+                          ],
+                        ),
+                      )
+                    : const Center(child: OmiBackButton.circled()),
+                // The surfaces' shadows fall below the bar.
+                clipBehavior: ExperimentalDesign.of(context) ? Clip.none : null,
+                // No title: the tab bar below already names the active view, so a
+                // header label only crowds the row with the back button and actions.
+                // _getTabTitle still backs the `active_tab` search analytics property.
+                titleSpacing: 0,
+                actions: [_buildHeaderActions(context, detailProvider)],
+              ),
         // Toasts float above the pinned Ask Omi bar instead of covering it.
         body: OmiFeedbackClearance(
           bottom: hasBar ? detailToastClearance(MediaQuery.viewPaddingOf(context).bottom) : 0,
@@ -2056,10 +2162,10 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
                 onTap: _closeSearchIfEmpty,
                 child: Builder(builder: (context) {
                   final experimental = ExperimentalDesign.of(context);
-                  // On a short landscape phone a fixed title and tab row leave the text too little
-                  // room. The height is the window's, not what the keyboard leaves: moving the title
-                  // while it is being edited would drop the edit.
-                  final scrolls = experimental || MediaQuery.sizeOf(context).height < 520;
+                  // On a short landscape phone, and at the accessibility text sizes on a small one, a fixed
+                  // title and tab row leave the text too little room. The height is the window's, not what
+                  // the keyboard leaves: moving the title while it is being edited would drop the edit.
+                  final scrolls = experimental || isLargeText(context) || MediaQuery.sizeOf(context).height < 520;
                   final summaryHidden = experimental && !_endKeepsPage && _hidesSummaryTab(conversation);
                   _followSummaryTab(summaryHidden);
                   final header = <Widget>[
@@ -2199,7 +2305,7 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
 
               // Floating bottom bar — hidden while keyboard is up (e.g. inline summary edit). The page
               // colour fades in behind it so text never runs under the bar.
-              if (MediaQuery.of(context).viewInsets.bottom == 0 && hasBar)
+              if (MediaQuery.of(context).viewInsets.bottom == 0 && hasBar && !barEmpty)
                 _DetailBarBackdrop(
                     barBottom: detailFloatingBarBottom(MediaQuery.viewPaddingOf(context).bottom),
                     soft: ExperimentalDesign.of(context),
@@ -2223,7 +2329,8 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
                     },
                     mode: ConversationBottomBarMode.detail,
                     onAskOmi: () => _openAskOmi(detailProvider),
-                    askOmiBeside: OmiPanes.askOmiBeside(context),
+                    askOmiBeside: rail || OmiPanes.askOmiBeside(context),
+                    pauseBeside: rail,
                     askDimmed: _arrivalDim,
                     selectedTab: selectedTab,
                     conversation: conversation,
@@ -2282,7 +2389,9 @@ class ConversationDetailPageState extends State<ConversationDetailPage>
                   // the body Stack's diff was reusing this Positioned's
                   // element into the bar's slot and remounting the TextField.
                   key: const ValueKey('detail_search_overlay'),
-                  top: ExperimentalDesign.of(context) ? MediaQuery.viewPaddingOf(context).top + kToolbarHeight : 0,
+                  top: ExperimentalDesign.of(context)
+                      ? MediaQuery.viewPaddingOf(context).top + (rail ? _railTopGap : kToolbarHeight)
+                      : 0,
                   left: 0,
                   right: 0,
                   child: DetailSearchBar(

@@ -37,6 +37,10 @@ _close_silent_until = 0.0
 class NoticeRejected(RuntimeError):
     """Workerd answered, and did not accept the notice."""
 
+    def __init__(self, status_code: int):
+        super().__init__('privacy notice rejected')
+        self.status_code = status_code
+
 
 def _target() -> tuple[str, str] | None:
     if os.getenv('BATCH_GO_PRIVACY_PUSH_ENABLED', 'true').strip().lower() in {'0', 'false', 'no', 'off'}:
@@ -108,8 +112,12 @@ def project_legacy_authority(transaction, client, reference, before, patch, merg
     transaction.set(owner, {**fields, 'go_owner_key': key}, merge=True)
 
 
-def write_user_with_projection(client, uid: str, patch: dict, *, merge: bool | None = None) -> None:
-    """Keep the legacy user mutation and the Go projection atomic."""
+def write_user_with_projection(client, uid: str, patch: dict, *, account_check, merge: bool | None = None) -> None:
+    """Keep the legacy user mutation and the Go projection atomic.
+
+    ``account_check(transaction, client, uid)`` raises when the account may not be written. The caller passes it
+    because the GPU batch image imports this module and must not import the account fence.
+    """
     from database._client import run_transactional
     from database.batch_account_authority import write_account_authority
 
@@ -118,6 +126,7 @@ def write_user_with_projection(client, uid: str, patch: dict, *, merge: bool | N
 
     @firestore.transactional
     def commit(transaction):
+        account_check(transaction, client, uid)
         write_account_authority(transaction, user, patch, operation_id=operation_id, merge=merge, client=client)
 
     run_transactional(client, commit, transient=True)
@@ -156,7 +165,7 @@ def _send(target: tuple[str, str], body: dict, *, read_timeout: float = 2) -> No
             stream=True,
         ) as response:
             if response.status_code != 204:
-                raise NoticeRejected('privacy notice rejected')
+                raise NoticeRejected(response.status_code)
 
 
 def fence_record_retention(uid: str, conversation_id: str, operation_at: str, version: str, *, action: str) -> None:
@@ -260,6 +269,7 @@ def close_conversation(uid: str, conversation_id: str) -> bool:
 
 
 def push_conversation_deletion(uid: str, conversation_id: str, *, required: bool = False) -> bool:
+    """Raise NoticeRejected for an explicit refusal. An unavailable delivery still returns False."""
     # A durable notice for recorded Go custody still requires delivery after cohort handback.
     try:
         if not required and not in_privacy_scope(uid):
@@ -273,6 +283,16 @@ def push_conversation_deletion(uid: str, conversation_id: str, *, required: bool
                 read_timeout=NOTICE_READ_SECONDS,
             )
         return target is not None or not required
+    except NoticeRejected as error:
+        permanent = error.status_code in (400, 401, 403)
+        logger.log(
+            logging.ERROR if permanent else logging.WARNING,
+            'Go batch conversation deletion push failed (NoticeRejected) status=%d rejection=%s required=%s',
+            error.status_code,
+            'permanent' if permanent else 'transient',
+            required,
+        )
+        raise
     except Exception as error:
         logger.warning('Go batch conversation deletion push failed (%s)', type(error).__name__)
         return False
