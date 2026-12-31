@@ -23,6 +23,7 @@ from google.cloud import firestore
 from google.cloud.firestore_v1 import FieldFilter
 
 from database import capture_end as capture_end_store, home_visibility_index, recording_facts
+from database.home_feed_fields import sync_hint
 from database.conversations_v3_projection_budget import (
     encoded_bytes as _encoded_bytes,
     log_largest_write,
@@ -2807,8 +2808,7 @@ def commit_projection(
             marker_exists=deletion.exists, raw_status=(deletion.to_dict() or {}).get('wipe_status')
         ):
             raise Conflict('account_deletion')
-        if lease.get('token') != token or not lease.get('until') or lease['until'] <= now:
-            raise Conflict('lease_lost')
+        leases.require_current_row(lease, token, now)
         watch.phase('intervals')
         recording_intervals.check_builder_evidence(uid, recordings, client, tx)
         inputs = {**recordings, **existing}
@@ -2827,6 +2827,7 @@ def commit_projection(
                 batch_moved.add(rid)
             observed[rid] = current or {}
             note_stored_conversation(tx, coll.document(rid), current)
+        leases.check_go_recovery(lease, observed.values())
         watch.reads_done()
         watch.phase('guards')
         absorbed = {cid: row['id'] for row in batch_rows for cid in row.get('_v3_absorbed', ())}
@@ -3052,9 +3053,9 @@ def commit_projection(
                 retirement_updates[cid].stage(tx)
                 prepared_row.pop(transcript_part_retirement.PLANNED_FIELD, None)
             guard_staged(row, f'users/{uid}/conversations/{cid}')
-            stage_conversation_flow(tx, observed.get(cid) or {}, row)
+            stage_conversation_flow(tx, (prior := observed.get(cid)) or {}, row)
             tx.set(coll.document(cid), row)
-            recording_facts.project(tx, coll.document(cid), row, key, len(batch_rows), BATCH_MAX_WRITES)
+            recording_facts.project(tx, coll.document(cid), row, key, len(batch_rows), BATCH_MAX_WRITES, previous=prior)
             written.add(cid)
         for cid, survivor in absorbed.items():
             stage_conversation_flow(tx, observed.get(cid) or {}, {'summary_due_at': None})
@@ -4129,9 +4130,8 @@ def transfer_claims(uid, sources, target, *, resumed=False, firestore_client=Non
     def transfer(tx):
         target_ref = coll.document(target['id'])
         target_row = target_ref.get(transaction=tx).to_dict() or {}
-        target_mark = (
-            client.collection('users').document(uid).collection('deleted_conversations').document(target['id'])
-        )
+        markers = client.collection('users').document(uid).collection('deleted_conversations')
+        target_mark = markers.document(target['id'])
         target_deleted = target_row.get('deleted') or target_mark.get(transaction=tx).exists
         source_rows = [(r['id'], coll.document(r['id']).get(transaction=tx)) for r in sources]
         stored = {rid for _, snap in source_rows for rid in (snap.to_dict() or {}).get('v3_recording_ids') or []}
@@ -4140,15 +4140,13 @@ def transfer_claims(uid, sources, target, *, resumed=False, firestore_client=Non
             raise Conflict('merge_target_unavailable')
         if any(holds_original(snap.to_dict()) for _, snap in source_rows):
             raise Conflict('merge_original_unavailable')
-        if resumed:
-            records = [(rid, snap) for rid, snap in records if snap.exists and not snap.to_dict().get('deleted')]
-        for rid, snapshot in records:
-            row = snapshot.to_dict() or {}
-            if row.get('deleted'):
-                raise Conflict('merge_recording_unavailable')
         held = set()
         for rid, snapshot in records:
             row = snapshot.to_dict() or {}
+            if resumed and (not snapshot.exists or row.get('deleted')):
+                continue
+            if row.get('deleted'):
+                raise Conflict('merge_recording_unavailable')
             if any(c['conversation_id'] in {*source_ids, target['id']} for c in row.get('claims') or []):
                 held.add(rid)
             claims = [c for c in row.get('claims') or [] if c['conversation_id'] not in source_ids]
@@ -4161,8 +4159,9 @@ def transfer_claims(uid, sources, target, *, resumed=False, firestore_client=Non
             unblocked = recording_cuts.lift_blocks(row, source_ids)
             tx.update(coll.document(rid), {'claims': unique_claims(claims), **unblocked})
         named = target_row.get('v3_recording_ids') or []
-        if unlisted := held - set(named):
-            tx.update(target_ref, {'v3_recording_ids': [*named, *sorted(unlisted)]})
+        unlisted = sorted(held - set(named))
+        if held and (unlisted or target_row.get('has_sync_speech') is not True):
+            tx.update(target_ref, {'v3_recording_ids': [*named, *unlisted], **sync_hint(target_row, has_sync=True)})
         for cid, snapshot in source_rows:
             if snapshot.exists:
                 tx.update(coll.document(cid), {'v3_claims_transferred_to': target['id']})

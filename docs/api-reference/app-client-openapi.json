@@ -39578,6 +39578,24 @@
             "title": "Lane",
             "type": "string"
           },
+          "parts": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "original_stored",
+                    "silent"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parts"
+          },
           "poll_after_ms": {
             "anyOf": [
               {
@@ -76381,6 +76399,16 @@
               "default": false,
               "description": "True from a build that places and locks the onboarding paywall as told; only such a build is assigned to the hard/soft, start/end test.",
               "title": "Paywall Plan",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "paywall_after_connect",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Paywall After Connect",
               "type": "boolean"
             }
           },
